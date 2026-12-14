@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#24111d">
+  <meta name="description" content="Capitol Pulse — the ceremonial registry of houses, honours, and delegates.">
+  <title>Capitol Pulse — Office of Civic Heraldry</title>
+  <style>
+    :root {
+      --ink: #241a1c;
+      --ink-soft: #44363a;
+      --wine: #641b30;
+      --wine-dark: #28121d;
+      --wine-light: #8a3547;
+      --gold: #b8944d;
+      --gold-light: #d7bb78;
+      --gold-pale: #ead9ad;
+      --paper: #eee7d8;
+      --paper-light: #f8f3e8;
+      --muted: #827674;
+      --line: rgba(80, 57, 48, .17);
+      --serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+      --sans: "Avenir Next", Avenir, "Segoe UI", Arial, sans-serif;
+      --ease: cubic-bezier(.2,.7,.2,1);
+      color-scheme: light;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 84px; }
+    body { margin: 0; color: var(--ink); background: var(--paper); font-family: var(--sans); }
+    body.modal-open { overflow: hidden; }
+    button, a { font: inherit; }
+    a { color: inherit; text-decoration: none; }
+    button { color: inherit; }
+    .svg-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+    .page-grain { position: fixed; inset: 0; z-index: 20; pointer-events: none; opacity: .035; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E"); }
+    .site-header { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 14px clamp(20px, 5vw, 78px); min-height: 82px; background: rgba(249, 246, 238, .94); border-bottom: 1px solid rgba(133, 101, 72, .24); backdrop-filter: blur(16px); }
+    .brand { display: flex; align-items: center; gap: 12px; min-width: max-content; }
+    .brand-seal { width: 49px; height: 49px; color: #94743c; }
+    .brand-name { display: block; font-family: var(--serif); font-size: 19px; line-height: 1; letter-spacing: .16em; font-weight: 700; }
+    .brand-sub { display: block; margin-top: 6px; color: #806b63; font-size: 9px; letter-spacing: .21em; text-transform: uppercase; }
+    .main-nav { display: flex; align-items: center; gap: clamp(18px, 2.6vw, 42px); }
+    .main-nav a { position: relative; color: #604d4b; font-size: 10px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; transition: color .2s ease; }
+    .main-nav a::after { content: ""; position: absolute; left: 0; right: 100%; bottom: -7px; height: 1px; background: var(--gold); transition: right .25s ease; }
+    .main-nav a:hover, .main-nav a:focus-visible { color: var(--wine); }
+    .main-nav a:hover::after, .main-nav a:focus-visible::after { right: 0; }
+    .header-actions { display: flex; align-items: center; gap: 14px; }
+    .issue-mark { color: #9a8061; font-family: var(--serif); font-size: 12px; font-style: italic; white-space: nowrap; }
+    .menu-toggle { display: none; border: 1px solid var(--line); background: transparent; padding: 9px 11px; color: var(--wine); cursor: pointer; }
+
+    .hero { position: relative; overflow: hidden; min-height: 690px; display: grid; grid-template-columns: minmax(0, .92fr) minmax(400px, 1.08fr); align-items: center; padding: 68px clamp(24px, 8vw, 128px) 74px; color: var(--paper-light); background: #351522; }
+    .hero::before, .hero::after { content: ""; position: absolute; border: 1px solid rgba(210, 178, 126, .28); pointer-events: none; }
+    .hero::before { inset: 18px; }
+    .hero::after { inset: 27px; border-color: rgba(210, 178, 126, .13); }
+    .hero-copy { position: relative; z-index: 2; max-width: 610px; padding-bottom: 18px; }
+    .eyebrow { display: flex; align-items: center; gap: 12px; color: var(--gold-light); font-size: 9px; font-weight: 700; letter-spacing: .28em; text-transform: uppercase; }
+    .eyebrow::before, .eyebrow::after { content: ""; width: 32px; height: 1px; background: var(--gold); opacity: .8; }
+    .hero h1 { margin: 26px 0 22px; max-width: 720px; font-family: var(--serif); font-size: clamp(58px, 7.4vw, 108px); font-weight: 400; line-height: .9; letter-spacing: -.055em; }
+    .hero h1 em { color: var(--gold-light); font-weight: 400; }
+    .hero-lede { max-width: 470px; color: rgba(250, 244, 230, .73); font-family: var(--serif); font-size: 18px; line-height: 1.65; }
+    .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 15px; margin-top: 34px; }
+    .button { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 12px; padding: 0 20px; border: 1px solid transparent; cursor: pointer; transition: transform .2s var(--ease), background .2s ease, color .2s ease, border-color .2s ease; }
+    .button:hover { transform: translateY(-2px); }
+    .button-gold { color: var(--wine-dark); background: #d4b66f; font-size: 10px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; box-shadow: 0 6px 16px rgba(8, 3, 5, .16); }
+    .button-quiet { color: var(--paper); border-color: rgba(225, 203, 158, .42); background: rgba(255,255,255,.025); font-size: 10px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+    .button-quiet:hover { background: rgba(255,255,255,.1); border-color: var(--gold-light); }
+    .play-glyph { width: 0; height: 0; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 7px solid var(--gold-light); }
+    .hero-footnote { display: flex; gap: 28px; margin-top: 57px; padding-top: 20px; border-top: 1px solid rgba(225, 203, 158, .2); }
+    .hero-stat strong { display: block; color: var(--gold-light); font-family: var(--serif); font-size: 25px; font-weight: 400; }
+    .hero-stat span { display: block; margin-top: 4px; color: rgba(250,244,230,.52); font-size: 8px; letter-spacing: .18em; text-transform: uppercase; }
+    .hero-art { position: relative; z-index: 1; display: grid; place-items: center; min-height: 510px; }
+    .hero-art::before { content: ""; position: absolute; width: min(41vw, 550px); aspect-ratio: 1; border-radius: 50%; border: 1px solid rgba(215, 187, 131, .28); box-shadow: 0 0 0 20px rgba(215,187,131,.035), 0 0 0 42px rgba(215,187,131,.025); }
+    .palace-art { position: relative; z-index: 2; width: min(100%, 620px); filter: drop-shadow(0 15px 20px rgba(5, 1, 4, .24)); }
+    .hero-seal { position: absolute; z-index: 4; width: 126px; right: 2%; top: 11%; color: #d7b85e; filter: drop-shadow(0 5px 5px rgba(0,0,0,.22)); animation: seal-float 6s ease-in-out infinite; }
+    .hero-seal::after { content: ""; }
+    .hero-caption { position: absolute; right: 2%; bottom: 11%; z-index: 4; color: rgba(239, 218, 180, .76); font-family: var(--serif); font-size: 12px; font-style: italic; letter-spacing: .08em; }
+    .hero-caption span { display: block; margin-bottom: 5px; font-family: var(--sans); font-size: 8px; font-style: normal; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; }
+    @keyframes seal-float { 0%,100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-9px) rotate(0); } }
+
+    .ticker { display: flex; align-items: center; overflow: hidden; height: 48px; color: var(--gold-pale); background: #26121c; border-top: 1px solid rgba(184,148,77,.55); border-bottom: 1px solid rgba(184,148,77,.55); white-space: nowrap; }
+    .ticker-track { min-width: max-content; display: flex; align-items: center; gap: 38px; padding-left: 20px; animation: ticker 36s linear infinite; font-size: 9px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; }
+    .ticker-track span::after { content: "✦"; padding-left: 38px; color: var(--gold); }
+    @keyframes ticker { to { transform: translateX(-50%); } }
+
+    .section { padding: 104px clamp(22px, 8vw, 128px); }
+    .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 32px; margin-bottom: 42px; }
+    .section-kicker { color: #9b774e; font-size: 9px; font-weight: 800; letter-spacing: .24em; text-transform: uppercase; }
+    .section-title { margin: 12px 0 0; font-family: var(--serif); font-size: clamp(40px, 5vw, 66px); font-weight: 400; line-height: .98; letter-spacing: -.04em; }
+    .section-intro { max-width: 405px; margin: 0; color: #786b68; font-family: var(--serif); font-size: 16px; line-height: 1.65; }
+    .section-rule { display: flex; align-items: center; gap: 13px; color: var(--gold); }
+    .section-rule::before, .section-rule::after { content: ""; height: 1px; width: 52px; background: currentColor; }
+
+    .heraldry-section { background: var(--paper-light); }
+    .house-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+    .house-card { position: relative; min-height: 195px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px 12px 21px; text-align: center; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: rgba(255,255,255,.18); transition: background .25s ease, transform .25s var(--ease), box-shadow .25s ease; cursor: pointer; }
+    .house-card:hover, .house-card:focus-visible { z-index: 2; outline: none; background: #fffdf6; transform: translateY(-4px); box-shadow: 0 16px 30px rgba(56,35,27,.08); }
+    .house-mark { width: 56px; height: 68px; display: grid; place-items: center; color: var(--wine); border: 1px solid rgba(164, 125, 70, .72); clip-path: polygon(50% 0, 100% 14%, 92% 78%, 50% 100%, 8% 78%, 0 14%); background: #eadfc8; }
+    .house-mark svg { width: 36px; height: 36px; }
+    .house-index { color: #9c805e; font-size: 8px; font-weight: 800; letter-spacing: .22em; text-transform: uppercase; }
+    .house-name { font-family: var(--serif); font-size: 17px; }
+    .house-motto { color: #958581; font-family: var(--serif); font-size: 11px; font-style: italic; }
+
+    .orders-section { position: relative; overflow: hidden; color: var(--paper-light); background: #2b1520; }
+    .orders-section::before { content: ""; position: absolute; top: -190px; right: -120px; width: 500px; height: 500px; border: 1px solid rgba(206, 174, 116, .14); border-radius: 50%; box-shadow: 0 0 0 26px rgba(206,174,116,.025), 0 0 0 52px rgba(206,174,116,.02); }
+    .orders-section .section-intro { color: rgba(245,240,229,.62); }
+    .orders-grid { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+    .order-card { min-height: 330px; padding: 30px 28px; border: 1px solid rgba(216, 188, 135, .26); background: linear-gradient(145deg, rgba(255,255,255,.055), rgba(255,255,255,.01)); transition: transform .25s var(--ease), border-color .25s ease, background .25s ease; }
+    .order-card:hover { transform: translateY(-5px); border-color: rgba(227, 203, 158, .7); background: linear-gradient(145deg, rgba(255,255,255,.09), rgba(255,255,255,.025)); }
+    .medal-wrap { width: 88px; height: 88px; display: grid; place-items: center; margin-bottom: 28px; color: var(--gold-light); border: 1px solid rgba(221,196,147,.62); border-radius: 50%; background: rgba(213,183,120,.06); box-shadow: inset 0 0 0 5px rgba(211,180,118,.055); }
+    .medal-wrap svg { width: 48px; height: 48px; }
+    .order-rank { color: var(--gold); font-size: 8px; font-weight: 800; letter-spacing: .22em; text-transform: uppercase; }
+    .order-card h3 { margin: 9px 0 10px; color: var(--gold-pale); font-family: var(--serif); font-size: 25px; font-weight: 400; }
+    .order-card p { margin: 0; color: rgba(245,240,229,.63); font-family: var(--serif); font-size: 14px; line-height: 1.65; }
+    .order-seal { display: flex; align-items: center; gap: 9px; margin-top: 23px; color: rgba(226,203,158,.68); font-size: 8px; font-weight: 700; letter-spacing: .17em; text-transform: uppercase; }
+    .order-seal::before { content: ""; width: 22px; height: 1px; background: currentColor; }
+
+    .delegates-section { background: #eee7d9; }
+    .delegate-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 18px; margin: -10px 0 26px; padding-bottom: 15px; border-bottom: 1px solid var(--line); }
+    .delegate-count { color: #83706c; font-size: 9px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; }
+    .delegate-filters { display: flex; gap: 6px; }
+    .filter-button { padding: 8px 12px; color: #745c5b; border: 1px solid transparent; background: transparent; cursor: pointer; font-size: 9px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+    .filter-button[aria-pressed="true"] { color: var(--wine); border-color: rgba(143,102,75,.3); background: rgba(255,255,255,.45); }
+    .delegate-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .delegate-card { display: grid; grid-template-columns: 61px 1fr auto; align-items: center; gap: 15px; min-height: 97px; padding: 15px; border: 1px solid rgba(101,73,58,.17); background: rgba(255,252,245,.56); transition: transform .2s var(--ease), box-shadow .2s ease, background .2s ease; }
+    .delegate-card:hover { transform: translateY(-3px); background: #fffdf6; box-shadow: 0 12px 24px rgba(62,41,28,.08); }
+    .delegate-seal { width: 57px; height: 57px; display: grid; place-items: center; color: var(--gold-pale); border: 1px solid rgba(214,184,127,.77); border-radius: 50%; background: #4a1c2b; font-family: var(--serif); font-size: 18px; box-shadow: inset 0 0 0 4px rgba(231,207,162,.08); }
+    .delegate-name { margin: 0; font-family: var(--serif); font-size: 17px; font-weight: 400; }
+    .delegate-meta { margin-top: 5px; color: #8d7b75; font-size: 8px; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; }
+    .delegate-play { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid rgba(155,113,68,.4); border-radius: 50%; color: var(--wine); background: transparent; cursor: pointer; transition: background .2s ease, color .2s ease; }
+    .delegate-play:hover { color: var(--paper-light); background: var(--wine); }
+    .delegate-play .play-glyph { border-left-color: currentColor; transform: translateX(1px); }
+    .presentation-note { display: flex; align-items: center; gap: 14px; margin-top: 24px; padding: 15px 18px; color: #786966; border: 1px solid rgba(151,115,75,.2); background: rgba(255,255,255,.3); font-family: var(--serif); font-size: 13px; line-height: 1.5; }
+    .note-star { flex: 0 0 auto; color: #a37c48; font-size: 18px; }
+
+    .dispatch-section { padding: 86px clamp(22px, 8vw, 128px); color: var(--paper-light); background: #5b172b; }
+    .dispatch-inner { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 28px; max-width: 1180px; margin: auto; }
+    .dispatch-kicker { color: var(--gold-light); font-size: 9px; font-weight: 800; letter-spacing: .23em; text-transform: uppercase; }
+    .dispatch-title { margin: 13px 0 12px; font-family: var(--serif); font-size: clamp(34px, 4vw, 52px); font-weight: 400; letter-spacing: -.035em; }
+    .dispatch-copy { max-width: 620px; margin: 0; color: rgba(250,244,230,.7); font-family: var(--serif); font-size: 15px; line-height: 1.65; }
+    .dispatch-button { border-color: rgba(236,215,177,.62); color: var(--gold-pale); }
+    .dispatch-button:hover { color: var(--wine-dark); background: var(--gold-pale); }
+    .footer { display: flex; justify-content: space-between; gap: 20px; padding: 25px clamp(22px, 8vw, 128px); color: rgba(246,239,226,.58); background: #1d0d17; font-size: 8px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+    .footer-seal { display: inline-flex; align-items: center; gap: 8px; }
+    .footer-seal svg { width: 24px; height: 24px; color: var(--gold); }
+
+    .modal-backdrop { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px; opacity: 0; visibility: hidden; background: rgba(15,5,11,.82); backdrop-filter: blur(8px); transition: opacity .3s ease, visibility .3s ease; }
+    .modal-backdrop.is-open { opacity: 1; visibility: visible; }
+    .modal { position: relative; width: min(760px, 100%); min-height: 460px; display: grid; grid-template-columns: .78fr 1.22fr; overflow: hidden; color: var(--paper-light); border: 1px solid rgba(218,190,139,.55); background: #321622; box-shadow: 0 28px 72px rgba(0,0,0,.4); transform: translateY(16px) scale(.98); transition: transform .35s var(--ease); }
+    .is-open .modal { transform: translateY(0) scale(1); }
+    .modal-close { position: absolute; z-index: 3; top: 16px; right: 16px; width: 35px; height: 35px; color: var(--gold-pale); border: 1px solid rgba(221,196,147,.38); background: rgba(0,0,0,.12); cursor: pointer; font-size: 19px; }
+    .modal-art { display: grid; place-items: center; min-height: 460px; border-right: 1px solid rgba(221,196,147,.2); background: #29131e; }
+    .modal-sigil { width: 180px; height: 220px; display: grid; place-items: center; color: #d7b85e; border: 1px solid rgba(221,196,147,.7); clip-path: polygon(50% 0, 94% 13%, 88% 73%, 50% 100%, 12% 73%, 6% 13%); background: rgba(218,191,139,.06); animation: sigil-reveal 4.5s ease-in-out infinite; }
+    .modal-sigil svg { width: 112px; height: 112px; }
+    @keyframes sigil-reveal { 0%,100% { filter: drop-shadow(0 0 0 rgba(222,194,139,0)); transform: scale(.97); } 50% { filter: drop-shadow(0 0 22px rgba(222,194,139,.44)); transform: scale(1); } }
+    .modal-copy { align-self: center; padding: 62px 42px 38px; }
+    .modal-kicker { color: var(--gold); font-size: 9px; font-weight: 800; letter-spacing: .23em; text-transform: uppercase; }
+    .modal-title { margin: 14px 0 7px; color: var(--gold-pale); font-family: var(--serif); font-size: clamp(31px, 5vw, 49px); font-weight: 400; line-height: 1; }
+    .modal-role { color: rgba(238,221,186,.67); font-family: var(--serif); font-size: 16px; font-style: italic; }
+    .modal-description { margin: 20px 0 27px; color: rgba(250,244,230,.68); font-family: var(--serif); font-size: 14px; line-height: 1.65; }
+    .modal-progress { display: flex; align-items: center; gap: 12px; }
+    .progress-track { flex: 1; height: 2px; background: rgba(229,207,166,.2); }
+    .progress-fill { width: 0; height: 100%; background: var(--gold-light); }
+    .progress-fill.is-running { animation: progress 6s linear forwards; }
+    @keyframes progress { to { width: 100%; } }
+    .modal-count { color: var(--gold-light); font-size: 9px; letter-spacing: .14em; }
+    .modal-controls { display: flex; gap: 9px; margin-top: 17px; }
+    .modal-control { padding: 9px 12px; color: var(--gold-pale); border: 1px solid rgba(221,196,147,.35); background: transparent; cursor: pointer; font-size: 8px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+    .modal-control:hover { background: rgba(255,255,255,.08); }
+    .toast { position: fixed; z-index: 50; left: 50%; bottom: 25px; max-width: calc(100% - 32px); padding: 12px 18px; color: var(--paper-light); border: 1px solid rgba(221,196,147,.38); background: #2b1320; box-shadow: 0 12px 32px rgba(0,0,0,.24); font-size: 11px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; transition: .25s ease; }
+    .toast.is-visible { transform: translate(-50%, 0); opacity: 1; }
+    .reveal { opacity: 0; transform: translateY(14px); transition: opacity .65s ease, transform .65s var(--ease); }
+    .reveal.is-visible { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 1020px) {
+      .hero { grid-template-columns: 1fr .9fr; padding-left: 6vw; padding-right: 6vw; }
+      .hero-art { min-height: 440px; }
+      .house-grid { grid-template-columns: repeat(3, minmax(0,1fr)); }
+      .delegate-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    }
+    @media (max-width: 760px) {
+      .site-header { min-height: 72px; padding: 10px 18px; }
+      .brand-seal { width: 42px; height: 42px; }
+      .brand-name { font-size: 16px; }
+      .brand-sub { font-size: 7px; }
+      .menu-toggle { display: block; }
+      .issue-mark { display: none; }
+      .main-nav { position: absolute; top: calc(100% + 1px); left: 0; right: 0; display: none; flex-direction: column; align-items: stretch; gap: 0; padding: 8px 18px 14px; background: rgba(249,246,238,.98); border-bottom: 1px solid rgba(133,101,72,.24); box-shadow: 0 16px 25px rgba(31,15,23,.08); }
+      .main-nav.is-open { display: flex; }
+      .main-nav a { padding: 14px 4px; border-bottom: 1px solid rgba(133,101,72,.12); }
+      .main-nav a::after { display: none; }
+      .hero { min-height: auto; grid-template-columns: 1fr; padding: 74px 28px 40px; }
+      .hero h1 { font-size: clamp(56px, 16vw, 86px); }
+      .hero-lede { font-size: 16px; }
+      .hero-art { min-height: 350px; margin-top: 4px; }
+      .hero-art::before { width: min(76vw, 390px); }
+      .palace-art { width: min(100%, 480px); }
+      .hero-seal { width: 84px; top: 4%; right: 2%; }
+      .hero-caption { right: 1%; bottom: 5%; }
+      .hero-footnote { margin-top: 37px; gap: 24px; }
+      .section { padding: 76px 24px; }
+      .section-heading { display: block; margin-bottom: 30px; }
+      .section-intro { margin-top: 19px; }
+      .house-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .house-card { min-height: 173px; }
+      .orders-grid { grid-template-columns: 1fr; }
+      .order-card { min-height: 0; display: grid; grid-template-columns: 72px 1fr; column-gap: 18px; padding: 22px; }
+      .medal-wrap { grid-row: span 4; width: 68px; height: 68px; margin: 0; }
+      .medal-wrap svg { width: 38px; height: 38px; }
+      .order-seal { margin-top: 14px; }
+      .delegate-grid { grid-template-columns: 1fr; }
+      .delegate-toolbar { align-items: start; flex-direction: column; }
+      .delegate-filters { flex-wrap: wrap; }
+      .dispatch-inner { grid-template-columns: 1fr; }
+      .dispatch-button { justify-self: start; }
+      .footer { flex-direction: column; }
+      .modal { grid-template-columns: 1fr; max-height: min(90vh, 760px); overflow-y: auto; }
+      .modal-art { min-height: 210px; border-right: 0; border-bottom: 1px solid rgba(221,196,147,.2); }
+      .modal-sigil { width: 105px; height: 126px; }
+      .modal-sigil svg { width: 67px; height: 67px; }
+      .modal-copy { padding: 28px 24px 26px; }
+      .modal-close { top: 10px; right: 10px; }
+    }
+    @media (max-width: 390px) {
+      .hero-actions { align-items: stretch; flex-direction: column; }
+      .hero-actions .button { width: 100%; }
+      .hero-stat strong { font-size: 22px; }
+      .house-name { font-size: 15px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+
+    /* A civic, sunlit palette: ivory stone, white paper, and restrained heraldic gold. */
+    :root {
+      --ink: #302d25;
+      --ink-soft: #5f5a4d;
+      --wine: #8c7138;
+      --wine-dark: #433a28;
+      --wine-light: #ad914f;
+      --gold: #a9863f;
+      --gold-light: #c8aa60;
+      --gold-pale: #eee1bd;
+      --paper: #f5f2e9;
+      --paper-light: #fffefa;
+      --muted: #817b6e;
+      --line: rgba(116, 96, 55, .18);
+    }
+    body { background: #f8f7f2; }
+    .page-grain { opacity: .012; }
+    .site-header { background: rgba(255,254,250,.96); border-bottom-color: rgba(156,128,69,.28); }
+    .brand-seal { color: #a4813d; }
+    .brand-name { color: #39342a; letter-spacing: .13em; }
+    .brand-sub { color: #867450; }
+    .main-nav a { color: #605a4c; }
+    .main-nav a:hover, .main-nav a:focus-visible { color: #8f7135; }
+    .issue-mark { color: #95845c; }
+    .menu-toggle { color: #66542f; border-color: rgba(142,115,58,.32); }
+    .hero { color: #302d25; background: linear-gradient(118deg, #fffefa 0%, #f8f5ec 53%, #eee6d4 100%); }
+    .hero::before { border-color: rgba(165,132,61,.38); }
+    .hero::after { border-color: rgba(165,132,61,.2); }
+    .eyebrow { color: #9c7d3e; }
+    .eyebrow::before, .eyebrow::after { background: #b49451; }
+    .hero h1 em { color: #a18243; }
+    .hero-lede { color: #655f53; }
+    .button-gold { color: #332b1c; background: #d7bd77; box-shadow: 0 5px 15px rgba(89,68,31,.13); }
+    .button-gold:hover { background: #e4ce93; }
+    .button-quiet { color: #655430; border-color: rgba(151,119,53,.45); background: rgba(255,255,255,.55); }
+    .button-quiet:hover { color: #4a3b1b; border-color: #a9863f; background: #fffefa; }
+    .button-quiet .play-glyph { border-left-color: #9b7a39; }
+    .hero-footnote { border-top-color: rgba(132,106,54,.22); }
+    .hero-stat strong { color: #92733a; }
+    .hero-stat span { color: #81796a; }
+    .hero-art::before { border-color: rgba(165,132,61,.27); box-shadow: 0 0 0 20px rgba(165,132,61,.035), 0 0 0 42px rgba(165,132,61,.02); }
+    .palace-art { filter: drop-shadow(0 13px 15px rgba(92,75,38,.12)); }
+    .hero-seal { color: #a7833d; filter: drop-shadow(0 5px 5px rgba(75,58,25,.15)); }
+    .hero-caption { color: #746545; }
+    .hero-caption span { color: #9b7c3e; }
+    .ticker { color: #695b3a; background: #eee7d6; border-color: rgba(169,134,63,.42); }
+    .ticker-track span::after { color: #a9863f; }
+    .heraldry-section, .delegates-section { background: #fffefa; }
+    .orders-section { background: #f3efe4; }
+    .section-kicker { color: #9b7b3b; }
+    .section-intro { color: #716b5e; }
+    .section-rule { color: #a9863f; }
+    .house-grid { border-color: rgba(121,101,58,.2); }
+    .house-card { background: rgba(255,255,255,.72); }
+    .house-card:hover { background: #fffefa; }
+    .house-mark { color: #9c7b3b; }
+    .house-index, .house-motto { color: #817966; }
+    .house-name { color: #39352c; }
+    .order-card { background: #fffefa; border-color: rgba(121,101,58,.2); }
+    .medal-wrap { color: #a7833d; border-color: rgba(169,134,63,.44); background: #f6f1e4; }
+    .order-rank, .order-seal { color: #93763d; }
+    .order-card h3 { color: #373229; }
+    .order-card p { color: #716b5e; }
+    .delegate-count, .filter-button { color: #72694f; }
+    .filter-button[aria-pressed="true"] { color: #725a27; border-color: rgba(143,115,57,.36); background: #f7f2e5; }
+    .delegate-card { background: #fffefa; border-color: rgba(121,101,58,.2); }
+    .delegate-seal { color: #947539; border-color: rgba(169,134,63,.62); background: #f5f0e2; box-shadow: inset 0 0 0 4px rgba(169,134,63,.06); }
+    .delegate-name { color: #373229; }
+    .delegate-meta { color: #827966; }
+    .delegate-play { color: #8a6c32; border-color: rgba(155,113,68,.4); }
+    .delegate-play:hover { color: #fffefa; background: #8a6c32; }
+    .presentation-note { color: #716b5e; border-color: rgba(151,115,75,.22); background: #faf8f1; }
+    .note-star { color: #a9863f; }
+    .dispatch-section { color: #373229; background: linear-gradient(115deg,#f3eee1,#fffefa); border-top: 1px solid rgba(169,134,63,.24); }
+    .dispatch-kicker { color: #96773a; }
+    .dispatch-copy { color: #716b5e; }
+    .dispatch-button { color: #71592b; border-color: rgba(143,115,57,.43); }
+    .dispatch-button:hover { color: #332b1c; background: #e8d8ae; }
+    .footer { color: #766f62; background: #fffefa; border-top: 1px solid rgba(169,134,63,.22); }
+    .footer-seal svg { color: #a9863f; }
+    .footer a { color: #8b6d32; }
+    .footer a:hover { text-decoration: underline; text-underline-offset: 4px; }
+    .modal { color: #302d25; border-color: rgba(169,134,63,.56); background: #fffefa; box-shadow: 0 28px 72px rgba(41,32,14,.2); }
+    .modal-close { color: #80652f; border-color: rgba(169,134,63,.4); background: rgba(255,255,255,.6); }
+    .modal-art { border-color: rgba(169,134,63,.22); background: #f4efe2; }
+    .modal-sigil { color: #a9863f; border-color: rgba(169,134,63,.66); background: rgba(215,189,119,.08); }
+    .modal-title { color: #4a3c20; }
+    .modal-kicker, .modal-count { color: #92753b; }
+    .modal-role { color: #776b53; }
+    .modal-description { color: #6a6457; }
+    .progress-track { background: rgba(143,115,57,.2); }
+    .progress-fill { background: #b3914b; }
+    .modal-control { color: #735a2b; border-color: rgba(143,115,57,.36); }
+    .modal-control:hover { background: #f5f0e2; }
+    .toast { color: #3d3526; border-color: rgba(169,134,63,.48); background: #fffefa; box-shadow: 0 12px 32px rgba(70,54,22,.15); }
+    a:focus-visible, button:focus-visible { outline: 2px solid #a9863f; outline-offset: 3px; }
+    :root {
+      --gold: #a98236;
+      --gold-light: #d3b86b;
+      --gold-pale: #f0e3bf;
+    }
+    .hero { background: radial-gradient(ellipse at 77% 44%, rgba(255,255,255,.92) 0%, rgba(255,255,255,0) 37%), linear-gradient(118deg,#fffefa 0%,#f7f2e5 48%,#e9dfc8 100%); }
+    .button-gold { color: #382d17; border-color: #b3934b; background: linear-gradient(105deg,#e8d79c 0%,#d1b263 52%,#b69549 100%); }
+    .button-gold:hover { background: linear-gradient(105deg,#efe2b7 0%,#dec77f 52%,#c4a65c 100%); }
+    .house-mark { position: relative; isolation: isolate; overflow: hidden; color: #443b29; border-color: #806737; background: linear-gradient(145deg,#fffefa 0%,#f5f0e3 58%,#e7d8b7 100%); filter: drop-shadow(0 4px 5px rgba(89,68,31,.1)); }
+    .house-mark::after { position: absolute; z-index: -1; inset: 4px; content: ""; border: 1px solid rgba(187,151,73,.74); clip-path: inherit; pointer-events: none; }
+    .house-mark svg { position: relative; z-index: 1; width: 35px; height: 35px; color: #554525; }
+    .house-card:nth-child(4n + 2) .house-mark svg { color: #536147; }
+    .house-card:nth-child(4n + 3) .house-mark svg { color: #4a545c; }
+    .house-card:nth-child(4n + 4) .house-mark svg { color: #77543a; }
+    .house-card:hover .house-mark { background: linear-gradient(145deg,#fffefa 0%,#f4e9c9 58%,#dcc88f 100%); }
+    .orders-section::before { border-color: rgba(169,134,63,.12); box-shadow: 0 0 0 26px rgba(169,134,63,.025),0 0 0 52px rgba(169,134,63,.018); }
+    .order-card { position: relative; overflow: hidden; min-height: 370px; padding: 32px 28px 28px; border-color: rgba(142,115,57,.25); background: linear-gradient(155deg,#fffefa 0%,#fbf8ef 100%); box-shadow: 0 11px 26px rgba(77,61,28,.045); }
+    .order-card::before { position: absolute; top: 0; left: 0; width: 100%; height: 3px; content: ""; background: linear-gradient(90deg,transparent,#c8aa60 24%,#f0e2b9 50%,#a9863f 76%,transparent); }
+    .order-card:hover { border-color: rgba(169,134,63,.5); background: linear-gradient(155deg,#fffefa 0%,#f8f2e3 100%); box-shadow: 0 16px 34px rgba(77,61,28,.09); }
+    .medal-wrap { position: relative; width: 86px; height: 112px; display: block; margin: 0 0 22px; color: #8d6e30; border: 0; border-radius: 0; background: transparent; box-shadow: none; filter: drop-shadow(0 4px 4px rgba(81,62,24,.12)); }
+    .medal-wrap::before { position: absolute; z-index: 0; top: 0; left: 50%; width: 43px; height: 62px; content: ""; clip-path: polygon(0 0,100% 0,100% 100%,50% 81%,0 100%); background: linear-gradient(90deg,#a17a30 0%,#e7d28f 48%,#b28e43 100%); transform: translateX(-50%); }
+    .medal-wrap::after { position: absolute; z-index: 1; top: 29px; left: 50%; width: 68px; height: 68px; content: ""; border: 2px solid #b3924e; border-radius: 50%; background: radial-gradient(circle at 38% 30%,#fffefa 0%,#f7f0dc 49%,#e3d2a7 100%); box-shadow: inset 0 0 0 4px rgba(255,255,255,.9),inset 0 0 0 5px rgba(172,137,62,.44); transform: translateX(-50%); }
+    .medal-wrap svg { position: absolute; z-index: 2; top: 44px; left: 50%; width: 37px; height: 37px; color: #715927; transform: translateX(-50%); }
+    .order-card:nth-child(2) .medal-wrap::before { background: linear-gradient(90deg,#96958d 0%,#efeee7 48%,#aaa89c 100%); }
+    .order-card:nth-child(2) .medal-wrap::after { border-color: #aaa99e; background: radial-gradient(circle at 38% 30%,#fffefa 0%,#f1f0eb 49%,#d5d3c9 100%); }
+    .order-card:nth-child(2) .medal-wrap svg { color: #67675f; }
+    .order-card:nth-child(3) .medal-wrap::before { background: linear-gradient(90deg,#9b6039 0%,#e1b380 48%,#a2673e 100%); }
+    .order-card:nth-child(3) .medal-wrap::after { border-color: #b27b4c; background: radial-gradient(circle at 38% 30%,#fffefa 0%,#f4e8d6 49%,#dfc4a1 100%); }
+    .order-card:nth-child(3) .medal-wrap svg { color: #825535; }
+    .order-rank { display: inline-flex; min-height: 22px; align-items: center; padding: 0 9px; border: 1px solid rgba(169,134,63,.27); background: rgba(236,225,192,.35); }
+    .order-seal { letter-spacing: .14em; }
+    .footer { align-items: center; }
+    @media (max-width: 760px) {
+      .main-nav { background: rgba(255,254,250,.99); }
+      .main-nav a { border-bottom-color: rgba(133,101,72,.12); }
+      .hero { background: linear-gradient(180deg,#fffefa 0%,#f2eddf 100%); }
+      .hero-art { min-height: 330px; }
+      .footer { gap: 12px; }
+      .order-card { min-height: 0; }
+      .medal-wrap { width: 68px; height: 92px; margin: 0; }
+      .medal-wrap::before { width: 36px; height: 51px; }
+      .medal-wrap::after { top: 25px; width: 56px; height: 56px; }
+      .medal-wrap svg { top: 37px; width: 31px; height: 31px; }
+    }
+      .main-nav .signout-link { position: relative; padding: 0; color: #604d4b; border: 0; background: transparent; cursor: pointer; font-size: 10px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+    .main-nav .signout-link:hover, .main-nav .signout-link:focus-visible { color: #8f7135; }
+    .main-nav .signout-link:focus-visible { outline: 2px solid #a9863f; outline-offset: 4px; }
+    .auth-pending body { visibility: hidden; }
+    @media (max-width:760px) { .main-nav .signout-link { padding: 14px 4px; text-align: left; border-bottom: 1px solid rgba(133,101,72,.12); } }
+      .modal-sigil { width: 160px; height: 160px; clip-path: none; border-radius: 50%; }
+    .modal-sigil svg { width: 100%; height: 100%; }
+    @media (max-width:760px) { .modal-sigil { width: 100px; height: 100px; } }
+  </style>
+  <script>document.documentElement.classList.add("auth-pending");</script>
+</head>
+<body>
+  <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="seal-capitol" viewBox="0 0 120 120"><image href="assets/capitol-emblem.png" x="0" y="0" width="120" height="120" preserveAspectRatio="xMidYMid meet"/></symbol>
+    <symbol id="mark-sun" viewBox="0 0 64 64"><circle cx="32" cy="32" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M32 4v13M32 47v13M4 32h13M47 32h13M12.2 12.2l9.2 9.2m21.2 21.2 9.2 9.2m0-39.6-9.2 9.2M21.4 42.6l-9.2 9.2" stroke="currentColor" stroke-width="2"/><circle cx="32" cy="32" r="3" fill="currentColor"/></symbol>
+    <symbol id="mark-leaf" viewBox="0 0 64 64"><path d="M51 12C25 12 12 24 12 43c0 6 4 9 9 9 19 0 31-15 30-40Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 51c9-13 18-21 32-29M25 39l-1-12m10 5 10 1" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="mark-star" viewBox="0 0 64 64"><path d="m32 5 6.2 18.7L58 24l-15.5 11.6 6 18.9L32 42.8 15.5 54.5l6-18.9L6 24l19.8-.3z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="32" cy="32" r="4" fill="currentColor"/></symbol>
+    <symbol id="mark-flame" viewBox="0 0 64 64"><path d="M34 5c4 13-7 15-2 26 5-5 8-8 8-15 10 8 17 20 12 32-4 10-13 14-22 12C16 57 9 46 12 35c2-8 7-14 14-21-1 12 3 15 6 17 1-9 5-16 2-26Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M32 38c6 7 3 14-2 16-5-2-7-7-3-13 2 3 4 3 5-3Z" fill="currentColor"/></symbol>
+    <symbol id="mark-compass" viewBox="0 0 64 64"><circle cx="32" cy="32" r="25" fill="none" stroke="currentColor" stroke-width="2"/><path d="m42 21-7 15-15 7 7-15 15-7Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M32 8v7m0 34v7M8 32h7m34 0h7" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="mark-laurel" viewBox="0 0 64 64"><path d="M32 54c-5-8-8-19-7-34m7 34c5-8 8-19 7-34M23 45c-8 0-12-5-12-11 7 0 11 4 12 11Zm-1-12c-8-2-11-8-9-14 7 2 10 7 9 14Zm5-11C20 18 19 12 23 7c6 4 7 9 4 15Zm14 23c8 0 12-5 12-11-7 0-11 4-12 11Zm1-12c8-2 11-8 9-14-7 2-10 7-9 14ZM37 22c7-4 8-10 4-15-6 4-7 9-4 15Z" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+    <symbol id="mark-wave" viewBox="0 0 64 64"><path d="M7 25c7-7 14-7 21 0s14 7 21 0c3-3 6-4 9-4M7 38c7-7 14-7 21 0s14 7 21 0c3-3 6-4 9-4M7 51c7-7 14-7 21 0s14 7 21 0c3-3 6-4 9-4" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="mark-crown" viewBox="0 0 64 64"><path d="M10 19 22 30l10-17 10 17 12-11-5 31H15l-5-31Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M17 40h30M22 51v5m20-5v5M22 56h20" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="17" r="3" fill="currentColor"/><circle cx="32" cy="12" r="3" fill="currentColor"/><circle cx="54" cy="17" r="3" fill="currentColor"/></symbol>
+    <symbol id="mark-key" viewBox="0 0 64 64"><circle cx="22" cy="26" r="12" fill="none" stroke="currentColor" stroke-width="2"/><path d="m31 34 21 21m-8-8 7-7m-13 1 7-7" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="22" cy="26" r="3" fill="currentColor"/></symbol>
+    <symbol id="mark-feather" viewBox="0 0 64 64"><path d="M52 10C29 8 13 20 13 38c0 8 5 13 13 13 18 0 29-17 26-41Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 55c11-15 21-25 37-36M25 40l-1-11m10 5 10 1" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 50 9 57" stroke="currentColor" stroke-width="3"/></symbol>
+    <symbol id="mark-owl" viewBox="0 0 64 64"><path d="M14 15 26 21l6-6 6 6 12-6-2 31-10 9H24l-10-9z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="24" cy="32" r="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="40" cy="32" r="5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m29 43 3-4 3 4-3 3zM27 54v5m10-5v5" fill="currentColor"/></symbol>
+    <symbol id="mark-mountain" viewBox="0 0 64 64"><path d="m6 52 16-28 9 14 8-20 19 34H6Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="m17 33 5 4 5-4m6-2 6 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="47" cy="15" r="4" fill="currentColor"/></symbol>
+    <symbol id="mark-rose" viewBox="0 0 64 64"><path d="M32 32c-12-3-13-17-2-21 11-4 19 6 12 15 10-5 18 4 13 13-5 9-16 7-21-1 1 12-11 17-18 10-7-7-1-17 9-17-10-5-9-17 0-21 9-4 17 4 14 14-2 6-4 8-7 8Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M32 39c0 9-3 14-10 19m10-9c4 1 8 3 11 7m-17-3-7-1" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  </svg>
+
+  <div class="page-grain" aria-hidden="true"></div>
+  <header class="site-header">
+    <a class="brand" href="#home" aria-label="Capitol Pulse home">
+      <svg class="brand-seal" aria-hidden="true"><use href="#seal-capitol"></use></svg>
+      <span><span class="brand-name">CAPITOL PULSE</span><span class="brand-sub">Office of Civic Heraldry</span></span>
+    </a>
+    <nav class="main-nav" id="main-nav" aria-label="Main navigation">
+      <a href="#home">The Capitol</a><a href="#heraldry">Heraldry</a><a href="#orders">Orders</a><a href="#delegates">Delegates</a><button class="signout-link" id="signout-button" type="button">Sign out</button>
+    </nav>
+    <div class="header-actions"><span class="issue-mark">A city in ceremony</span><button class="menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="main-nav">Menu</button></div>
+  </header>
+
+  <main>
+    <section class="hero" id="home">
+      <div class="hero-copy">
+        <div class="eyebrow">A living register of the Capitol</div>
+        <h1>Splendour,<br><em>by design.</em></h1>
+        <p class="hero-lede">Enter the ceremonial world of Capitol Pulse: a city of grand houses, distinguished orders, and the people invited to stand beneath its lights.</p>
+        <div class="hero-actions"><a class="button button-gold" href="#heraldry">Explore the registry <span aria-hidden="true">↗</span></a><button class="button button-quiet" id="play-ceremony"><span class="play-glyph" aria-hidden="true"></span> Play the procession</button></div>
+        <div class="hero-footnote" aria-label="Registry summary">
+          <div class="hero-stat"><strong>12</strong><span>Houses</span></div><div class="hero-stat"><strong>03</strong><span>Orders</span></div><div class="hero-stat"><strong>12</strong><span>Delegates</span></div>
+        </div>
+      </div>
+      <div class="hero-art" aria-label="Original illustration of a ceremonial Capitol palace">
+        <svg class="palace-art" viewBox="0 0 760 590" role="img" aria-label="A monumental civic Capitol with a broad ribbed dome, classical columns, and the Capitol emblem">
+          <defs>
+            <linearGradient id="stone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffdf5"/><stop offset="1" stop-color="#ded2b1"/></linearGradient>
+            <linearGradient id="domeStone" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffefa"/><stop offset=".55" stop-color="#eee2c3"/><stop offset="1" stop-color="#d4c08d"/></linearGradient>
+            <radialGradient id="glow"><stop stop-color="#d7b765" stop-opacity=".28"/><stop offset="1" stop-color="#d7b765" stop-opacity="0"/></radialGradient>
+          </defs>
+          <circle cx="380" cy="240" r="246" fill="url(#glow)"/>
+          <path d="M278 168c4-72 38-113 102-121 64 8 98 49 102 121Z" fill="url(#domeStone)" fill-opacity=".88" stroke="#ae8c47" stroke-width="2"/>
+          <g fill="none" stroke="#b49653" stroke-linecap="round" opacity=".8">
+            <path d="M380 49v119M347 54c-17 35-26 72-28 114M413 54c17 35 26 72 28 114M315 66c-13 30-20 66-21 102M445 66c13 30 20 66 21 102" stroke-width="1.3"/>
+            <path d="M271 166h218M282 155h196M365 46h30v-18h-30zM370 27h20l-10-14z" stroke-width="1.6"/>
+          </g>
+          <g fill="#ba9b57" opacity=".8"><circle cx="380" cy="10" r="3"/><path d="M378 14h4v11h-4z"/></g>
+          <g fill="none" stroke="#b49653" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="380" cy="214" r="132" stroke-width="1" opacity=".23"/>
+            <circle cx="380" cy="214" r="111" stroke-width="1" opacity=".18"/>
+            <path d="M99 454V295h91v159M570 454V295h91v159" stroke-width="2" opacity=".6"/>
+            <path d="M111 305h67m-52 19h37m-37 23h37m-37 23h37m-37 23h37m-37 23h37m-37 23h37m-37 23h37M582 305h67m-52 19h37m-37 23h37m-37 23h37m-37 23h37m-37 23h37m-37 23h37m-37 23h37" stroke-width="1" opacity=".55"/>
+            <path d="M176 453V248l204-116 204 116v205" stroke-width="2.2"/>
+            <path d="M190 249h380l-14 17H204z" fill="#e8ddc4" stroke-width="1.5"/>
+            <path d="M218 268v174m46-174v174m46-174v174m46-174v174m48-174v174m46-174v174m46-174v174m46-174v174" stroke-width="1.6" opacity=".8"/>
+            <path d="M202 287h356M202 442h356M188 453h384M161 467h438M127 481h506M179 493h402M230 505h300" stroke-width="2" opacity=".7"/>
+            <path d="M238 309v-20m46 20v-20m46 20v-20m48 20v-20m46 20v-20m46 20v-20m46 20v-20" stroke-width="5" opacity=".35"/>
+            <path d="M350 348h60v94h-60zM360 358h40v84h-40z" stroke-width="1.3"/>
+            <path d="M218 338h24v45h-24zm46 0h24v45h-24zm46 0h24v45h-24zm156 0h24v45h-24zm46 0h24v45h-24zm46 0h24v45h-24z" stroke-width="1.2" opacity=".7"/>
+          </g>
+          <path d="M187 247 380 135l193 112-18 8H205z" fill="url(#stone)" stroke="#b49653" stroke-width="1.4" opacity=".88"/>
+          <g fill="#b49653" opacity=".82"><path d="M206 444h348v8H206zM179 463h402v6H179zM143 478h474v6H143zM198 490h364v6H198z"/></g><image href="assets/capitol-emblem.png" x="334" y="151" width="92" height="111" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Capitol emblem"/>
+          <g fill="#a7894d" opacity=".55"><circle cx="214" cy="229" r="2"/><circle cx="546" cy="229" r="2"/><circle cx="265" cy="215" r="1.5"/><circle cx="495" cy="215" r="1.5"/></g>
+        </svg>
+        <svg class="hero-seal" aria-hidden="true"><use href="#seal-capitol"></use></svg>
+        <div class="hero-caption"><span>The Capitol Seal</span>Order through splendour</div>
+      </div>
+    </section>
+
+    <div class="ticker" aria-hidden="true"><div class="ticker-track"><span>House before self</span><span>Honour in every detail</span><span>One city, twelve voices</span><span>Let the city be remembered</span><span>House before self</span><span>Honour in every detail</span><span>One city, twelve voices</span><span>Let the city be remembered</span></div></div>
+
+    <section class="section heraldry-section" id="heraldry">
+      <div class="section-heading reveal">
+        <div><div class="section-kicker">The Office of Heraldry · Register I</div><h2 class="section-title">The Twelve Houses</h2></div>
+        <p class="section-intro">Every house is marked by an original seal. Choose a crest to read its motto and ceremonial character.</p>
+      </div>
+      <div class="house-grid" id="house-grid" aria-label="Twelve original house crests"></div>
+    </section>
+
+    <section class="section orders-section" id="orders">
+      <div class="section-heading reveal">
+        <div><div class="section-kicker">Distinctions of civic honour · Register II</div><h2 class="section-title">The Three Orders</h2></div>
+        <p class="section-intro">Presented for service, craft, and courage of spirit. Each insignia is an original design created for Capitol Pulse.</p>
+      </div>
+      <div class="orders-grid">
+        <article class="order-card reveal"><div class="medal-wrap"><svg aria-hidden="true"><use href="#mark-laurel"></use></svg></div><div class="order-rank">First Order · Gold</div><h3>The Radiant Laurel</h3><p>For a life of distinction and a contribution remembered across all twelve houses.</p><div class="order-seal">Service · 12 rays</div></article>
+        <article class="order-card reveal"><div class="medal-wrap"><svg aria-hidden="true"><use href="#mark-compass"></use></svg></div><div class="order-rank">Second Order · Silver</div><h3>The Compass Star</h3><p>For composure, sound judgement, and the ability to find a way forward.</p><div class="order-seal">Wisdom · 4 points</div></article>
+        <article class="order-card reveal"><div class="medal-wrap"><svg aria-hidden="true"><use href="#mark-flame"></use></svg></div><div class="order-rank">Third Order · Bronze</div><h3>The Civic Flame</h3><p>For generosity, imagination, and the spirit that brings a community together.</p><div class="order-seal">Spirit · 3 sparks</div></article>
+      </div>
+    </section>
+
+    <section class="section delegates-section" id="delegates">
+      <div class="section-heading reveal">
+        <div><div class="section-kicker">The grand procession · Register III</div><h2 class="section-title">Honoured Delegates</h2></div>
+        <p class="section-intro">Twelve invited figures, each introduced beneath an original house seal. Their ceremonial profiles celebrate skill and character.</p>
+      </div>
+      <div class="delegate-toolbar"><span class="delegate-count">12 delegates · 6 men · 6 women</span><div class="delegate-filters" role="group" aria-label="Filter delegates"><button class="filter-button" data-filter="all" aria-pressed="true">All</button><button class="filter-button" data-filter="men" aria-pressed="false">Men</button><button class="filter-button" data-filter="women" aria-pressed="false">Women</button></div></div>
+      <div class="delegate-grid" id="delegate-grid"></div>
+      <div class="presentation-note"><span class="note-star" aria-hidden="true">✦</span><span>The procession animation uses original artwork and typography. Real-life video can be added when you have clips approved for school use.</span></div>
+    </section>
+
+    <section class="dispatch-section">
+      <div class="dispatch-inner reveal"><div><div class="dispatch-kicker">A transmission from the ceremonial office</div><h2 class="dispatch-title">All eyes turn to the city.</h2><p class="dispatch-copy">Begin the procession and watch the seals of Capitol Pulse illuminate one by one. The city is ready to receive its delegates.</p></div><button class="button button-quiet dispatch-button" id="play-ceremony-bottom"><span class="play-glyph" aria-hidden="true"></span> Begin the procession</button></div>
+    </section>
+  </main>
+
+  <footer class="footer"><span class="footer-seal"><svg aria-hidden="true"><use href="#seal-capitol"></use></svg> Capitol Pulse · Office of Civic Heraldry</span><a href="index.html">Member access ↗</a><span>Student project · Capitol Pulse</span></footer>
+
+  <div class="modal-backdrop" id="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-hidden="true">
+    <div class="modal">
+      <button class="modal-close" id="modal-close" aria-label="Close presentation">×</button>
+      <div class="modal-art"><div class="modal-sigil"><svg id="modal-icon" aria-hidden="true"><use href="#seal-capitol"></use></svg></div></div>
+      <div class="modal-copy"><div class="modal-kicker" id="modal-kicker">Capitol Pulse · Ceremonial broadcast</div><h2 class="modal-title" id="modal-title">The Grand Procession</h2><div class="modal-role" id="modal-role">A city welcomes its delegates</div><p class="modal-description" id="modal-description">An original motion sequence for the Capitol Pulse presentation. Each delegate appears beneath a newly designed house seal.</p><div class="modal-progress"><div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div><span class="modal-count" id="modal-count">01 / 12</span></div><div class="modal-controls"><button class="modal-control" id="modal-prev">Previous</button><button class="modal-control" id="modal-next">Next delegate</button><button class="modal-control" id="modal-pause">Pause</button></div></div>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="supabase-config.js"></script>
+  <script type="module">
+    const signInButton = document.getElementById("signout-button");
+    const guestPreview = new URLSearchParams(window.location.search).get("preview") === "1";
+    if (guestPreview) {
+      signInButton.textContent = "Sign in";
+      signInButton.setAttribute("aria-label", "Return to sign in");
+      signInButton.addEventListener("click", function () { window.location.replace("index.html"); });
+      document.documentElement.classList.remove("auth-pending");
+    } else {
+      try {
+        const config = window.CAPITOL_PULSE_SUPABASE;
+        if (!config?.url || !config?.publishableKey) throw new Error("Supabase is not configured.");
+        const sdk = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm");
+        const client = sdk.createClient(config.url, config.publishableKey, { auth: { persistSession: true, autoRefreshToken: true } });
+        const { data, error } = await client.auth.getSession();
+        if (error || !data?.session) { window.location.replace("index.html"); }
+        else {
+          document.documentElement.classList.remove("auth-pending");
+          signInButton.addEventListener("click", async function () {
+            this.disabled = true;
+            await client.auth.signOut();
+            window.location.replace("index.html");
+          });
+        }
+      } catch (_) { window.location.replace("index.html"); }
+    }
+  </script>
+  <script>
+    (function () {
+      const houses = [
+        { name: "Aurelia", motto: "Light reveals the way", icon: "mark-sun" },
+        { name: "Vesper", motto: "Grace at the turning hour", icon: "mark-star" },
+        { name: "Verdant", motto: "Rooted, never still", icon: "mark-leaf" },
+        { name: "Maris", motto: "Calm beneath the surface", icon: "mark-wave" },
+        { name: "Solenne", motto: "A promise kept in gold", icon: "mark-crown" },
+        { name: "Cindrel", motto: "From spark, a future", icon: "mark-flame" },
+        { name: "Argent", motto: "Clarity is its own strength", icon: "mark-compass" },
+        { name: "Belladore", motto: "Beauty with purpose", icon: "mark-rose" },
+        { name: "Noctis", motto: "The watchful see farther", icon: "mark-owl" },
+        { name: "Aster", motto: "Reach beyond the known", icon: "mark-star" },
+        { name: "Meridian", motto: "Find your true north", icon: "mark-mountain" },
+        { name: "Laurel", motto: "Honour is earned daily", icon: "mark-laurel" }
+      ];
+      const delegates = [
+        { name: "Bear Grylls", gender: "men", role: "Fieldcraft", house: "Aurelia", initials: "BG", icon: "mark-flame", note: "The art of keeping a clear head outdoors." },
+        { name: "Ed Stafford", gender: "men", role: "Navigation", house: "Meridian", initials: "ES", icon: "mark-compass", note: "A steady route through unfamiliar country." },
+        { name: "Ray Mears", gender: "men", role: "Bushcraft", house: "Verdant", initials: "RM", icon: "mark-leaf", note: "Knowledge of the land and its quiet details." },
+        { name: "Les Stroud", gender: "men", role: "Resourcefulness", house: "Vesper", initials: "LS", icon: "mark-owl", note: "Making thoughtful use of what is at hand." },
+        { name: "Nimsdai Purja", gender: "men", role: "Endurance", house: "Meridian", initials: "NP", icon: "mark-mountain", note: "Patience and resolve at high altitude." },
+        { name: "Enzo Knol", gender: "men", role: "Improvisation", house: "Solenne", initials: "EK", icon: "mark-star", note: "A quick change of plan with the audience watching." },
+        { name: "Amber Hargrove", gender: "women", role: "Wilderness craft", house: "Verdant", initials: "AH", icon: "mark-leaf", note: "Practical skill and confidence outdoors." },
+        { name: "Laura Zerra", gender: "women", role: "Tracking", house: "Noctis", initials: "LZ", icon: "mark-owl", note: "Attention to traces others might miss." },
+        { name: "Gerlinde Kaltenbrunner", gender: "women", role: "Alpine endurance", house: "Meridian", initials: "GK", icon: "mark-mountain", note: "Composure and preparation in the mountains." },
+        { name: "Deepika Kumari", gender: "women", role: "Target archery", house: "Aster", initials: "DK", icon: "mark-star", note: "Precision on a target range." },
+        { name: "Jasmin Paris", gender: "women", role: "Endurance running", house: "Laurel", initials: "JP", icon: "mark-laurel", note: "A measured pace over a long course." },
+        { name: "Melissa Miller", gender: "women", role: "Outdoor skills", house: "Maris", initials: "MM", icon: "mark-wave", note: "Adaptability in changing conditions." }
+      ];
+
+      const houseGrid = document.getElementById("house-grid");
+      houses.forEach(function (house, index) {
+        const card = document.createElement("button");
+        card.className = "house-card reveal";
+        card.type = "button";
+        card.setAttribute("aria-label", "House " + String(index + 1).padStart(2, "0") + " " + house.name + ": " + house.motto);
+        card.innerHTML = '<span class="house-mark"><svg aria-hidden="true"><use href="#' + house.icon + '"></use></svg></span><span class="house-index">House ' + String(index + 1).padStart(2, "0") + '</span><span class="house-name">' + house.name + '</span><span class="house-motto">' + house.motto + '</span>';
+        card.addEventListener("click", function () { showToast(house.name + " · “" + house.motto + "”"); });
+        houseGrid.appendChild(card);
+      });
+
+      const delegateGrid = document.getElementById("delegate-grid");
+      function renderDelegates(filter) {
+        delegateGrid.innerHTML = "";
+        delegates.filter(function (person) { return filter === "all" || person.gender === filter; }).forEach(function (person, index) {
+          const card = document.createElement("article");
+          card.className = "delegate-card reveal";
+          card.innerHTML = '<div class="delegate-seal" aria-hidden="true">' + person.initials + '</div><div><h3 class="delegate-name">' + person.name + '</h3><div class="delegate-meta">' + person.role + ' · House ' + person.house + '</div></div><button class="delegate-play" type="button" aria-label="Present ' + person.name + ' in the procession"><span class="play-glyph" aria-hidden="true"></span></button>';
+          card.querySelector(".delegate-play").addEventListener("click", function () { openPresentation(delegates.indexOf(person)); });
+          delegateGrid.appendChild(card);
+        });
+        observeReveals();
+      }
+      renderDelegates("all");
+
+      document.querySelectorAll(".filter-button").forEach(function (button) {
+        button.addEventListener("click", function () {
+          document.querySelectorAll(".filter-button").forEach(function (item) { item.setAttribute("aria-pressed", "false"); });
+          button.setAttribute("aria-pressed", "true");
+          renderDelegates(button.dataset.filter);
+        });
+      });
+
+      const backdrop = document.getElementById("modal-backdrop");
+      const modalTitle = document.getElementById("modal-title");
+      const modalKicker = document.getElementById("modal-kicker");
+      const modalRole = document.getElementById("modal-role");
+      const modalDescription = document.getElementById("modal-description");
+      const modalCount = document.getElementById("modal-count");
+      const modalIcon = document.getElementById("modal-icon");
+      const progressFill = document.getElementById("progress-fill");
+      let activeIndex = -1;
+      let presentationTimer = null;
+      let paused = false;
+
+      function showPerson(index) {
+        activeIndex = (index + delegates.length) % delegates.length;
+        const person = delegates[activeIndex];
+        modalKicker.textContent = "Capitol Pulse · Ceremonial broadcast";
+        modalTitle.textContent = person.name;
+        modalRole.textContent = person.role + " · " + person.house + " House";
+        modalDescription.textContent = person.note + " This original animated introduction uses a fictional house seal and does not use film footage.";
+        modalCount.textContent = String(activeIndex + 1).padStart(2, "0") + " / " + String(delegates.length).padStart(2, "0");
+        modalIcon.innerHTML = '<use href="#' + person.icon + '"></use>';
+        progressFill.classList.remove("is-running");
+        void progressFill.offsetWidth;
+        progressFill.classList.add("is-running");
+      }
+      function openPresentation(index) {
+        document.body.classList.add("modal-open");
+        backdrop.classList.add("is-open");
+        backdrop.setAttribute("aria-hidden", "false");
+        paused = false;
+        document.getElementById("modal-pause").textContent = "Pause";
+        if (typeof index === "number") showPerson(index);
+        else {
+          activeIndex = -1;
+          modalKicker.textContent = "Capitol Pulse · Opening ceremony";
+          modalTitle.textContent = "The Grand Procession";
+          modalRole.textContent = "Twelve delegates. One city.";
+          modalDescription.textContent = "An original motion sequence of ceremonial seals and delegate introductions, designed for Capitol Pulse.";
+          modalCount.textContent = "00 / 12";
+          modalIcon.innerHTML = '<use href="#seal-capitol"></use>';
+          progressFill.classList.remove("is-running");
+          void progressFill.offsetWidth;
+          progressFill.classList.add("is-running");
+        }
+        clearInterval(presentationTimer);
+        presentationTimer = setInterval(function () { if (!paused) showPerson(activeIndex + 1); }, 6000);
+        document.getElementById("modal-close").focus();
+      }
+      function closePresentation() {
+        backdrop.classList.remove("is-open");
+        backdrop.setAttribute("aria-hidden", "true");
+        document.body.classList.remove("modal-open");
+        clearInterval(presentationTimer);
+        presentationTimer = null;
+      }
+      document.getElementById("play-ceremony").addEventListener("click", function () { openPresentation(); });
+      document.getElementById("play-ceremony-bottom").addEventListener("click", function () { openPresentation(); });
+      document.getElementById("modal-close").addEventListener("click", closePresentation);
+      backdrop.addEventListener("click", function (event) { if (event.target === backdrop) closePresentation(); });
+      document.getElementById("modal-prev").addEventListener("click", function () { showPerson(activeIndex - 1); });
+      document.getElementById("modal-next").addEventListener("click", function () { showPerson(activeIndex + 1); });
+      document.getElementById("modal-pause").addEventListener("click", function () {
+        paused = !paused;
+        this.textContent = paused ? "Resume" : "Pause";
+        progressFill.classList.toggle("is-running", !paused);
+      });
+      document.addEventListener("keydown", function (event) { if (event.key === "Escape" && backdrop.classList.contains("is-open")) closePresentation(); });
+
+      const menuToggle = document.getElementById("menu-toggle");
+      const nav = document.getElementById("main-nav");
+      menuToggle.addEventListener("click", function () {
+        const isOpen = nav.classList.toggle("is-open");
+        menuToggle.setAttribute("aria-expanded", String(isOpen));
+        menuToggle.textContent = isOpen ? "Close" : "Menu";
+      });
+      nav.querySelectorAll("a").forEach(function (link) { link.addEventListener("click", function () { nav.classList.remove("is-open"); menuToggle.setAttribute("aria-expanded", "false"); menuToggle.textContent = "Menu"; }); });
+
+      let toastTimer = null;
+      function showToast(message) {
+        const toast = document.getElementById("toast");
+        toast.textContent = message;
+        toast.classList.add("is-visible");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { toast.classList.remove("is-visible"); }, 2600);
+      }
+
+      let revealObserver;
+      function observeReveals() {
+        if (revealObserver) revealObserver.disconnect();
+        if (!("IntersectionObserver" in window)) {
+          document.querySelectorAll(".reveal").forEach(function (element) { element.classList.add("is-visible"); });
+          return;
+        }
+        revealObserver = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) { if (entry.isIntersecting) { entry.target.classList.add("is-visible"); revealObserver.unobserve(entry.target); } });
+        }, { threshold: .12 });
+        document.querySelectorAll(".reveal:not(.is-visible)").forEach(function (element) { revealObserver.observe(element); });
+      }
+      observeReveals();
+    }());
+  </script>
+</body>
+</html>
