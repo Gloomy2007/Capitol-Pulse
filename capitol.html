@@ -406,7 +406,7 @@
       <span><span class="brand-name">CAPITOL PULSE</span><span class="brand-sub">Office of Civic Heraldry</span></span>
     </a>
     <nav class="main-nav" id="main-nav" aria-label="Main navigation">
-      <a href="#home">The Capitol</a><a href="#heraldry">Heraldry</a><a href="#orders">Orders</a><a href="#delegates">Delegates</a><button class="signout-link" id="signout-button" type="button">Sign out</button>
+      <a href="arena.html" id="arena-link">Arena</a><a href="#heraldry">Heraldry</a><a href="#orders">Orders</a><a href="#delegates">Delegates</a><button class="signout-link" id="signout-button" type="button">Sign out</button>
     </nav>
     <div class="header-actions"><span class="issue-mark">A city in ceremony</span><button class="menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="main-nav">Menu</button></div>
   </header>
@@ -417,7 +417,7 @@
         <div class="eyebrow">A living register of the Capitol</div>
         <h1>Splendour,<br><em>by design.</em></h1>
         <p class="hero-lede">Enter the ceremonial world of Capitol Pulse: a city of grand houses, distinguished orders, and the people invited to stand beneath its lights.</p>
-        <div class="hero-actions"><a class="button button-gold" href="#heraldry">Explore the registry <span aria-hidden="true">↗</span></a><button class="button button-quiet" id="play-ceremony"><span class="play-glyph" aria-hidden="true"></span> Play the procession</button></div>
+        <div class="hero-actions"><a class="button button-gold" href="arena.html" id="arena-cta">Enter the arena <span aria-hidden="true">↗</span></a><button class="button button-quiet" id="play-ceremony"><span class="play-glyph" aria-hidden="true"></span> Play the procession</button></div>
         <div class="hero-footnote" aria-label="Registry summary">
           <div class="hero-stat"><strong>12</strong><span>Houses</span></div><div class="hero-stat"><strong>03</strong><span>Orders</span></div><div class="hero-stat"><strong>12</strong><span>Delegates</span></div>
         </div>
@@ -511,6 +511,7 @@
     const signInButton = document.getElementById("signout-button");
     const guestPreview = new URLSearchParams(window.location.search).get("preview") === "1";
     if (guestPreview) {
+      for (const id of ["arena-link","arena-cta"]) document.getElementById(id).href="arena.html?preview=1";
       signInButton.textContent = "Sign in";
       signInButton.setAttribute("aria-label", "Return to sign in");
       signInButton.addEventListener("click", function () { window.location.replace("index.html"); });
@@ -726,3 +727,4 @@
   </script>
 </body>
 </html>
+

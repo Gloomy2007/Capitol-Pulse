@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Arena · Capitol Pulse</title><link rel="stylesheet" href="arena.css"></head>
+<body><header><div class="wrap row"><a class="brand" href="capitol.html" id="registry">✦ Capitol Pulse</a>
+<div class="row"><strong id="balance"></strong><button id="easy" aria-pressed="false">Aa · Easy read</button><button id="session">Sign in</button></div></div></header>
+<main class="wrap">
+<section class="hero"><svg viewBox="0 0 640 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs><pattern id="lines" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 0L5 5" stroke="#fce2ad" opacity=".24"/></pattern>
+<linearGradient id="sun" x2="0" y2="1"><stop stop-color="#ffe2a3"/><stop offset="1" stop-color="#d07849"/></linearGradient></defs>
+<circle cx="392" cy="155" r="115" fill="url(#sun)"/><g stroke="#ebbf7a" fill="none" opacity=".7"><circle cx="392" cy="155" r="128"/><circle cx="392" cy="155" r="143"/><path d="M0 155H640M392 0V300"/></g>
+<path fill="#985841" d="M0 200L185 68 266 178 322 130 430 206 506 82 640 191V300H0Z"/>
+<path fill="#623334" d="M0 216L140 92 330 233 428 164 475 207 640 66V300H0Z"/>
+<path fill="url(#lines)" d="M140 92L330 233 428 164 475 207 640 66V300H140Z"/>
+<g fill="#321e26" stroke="#f5cb86" stroke-width="2"><path d="M351 242V136L367 125V107L382 94 392 38 402 94 417 107V125L433 136V242M315 245V157L323 118 331 157V245M453 245V157L461 118 469 157V245"/>
+<path d="M367 125H417M351 136H433M368 142V232M383 142V232M401 142V232M416 142V232"/>
+<path d="M0 205L168 170 258 236 392 210 506 230 640 151V310H0Z"/>
+<path d="M180 300Q390 180 605 300M210 300Q390 200 575 300M245 300Q390 226 540 300" fill="none"/></g></svg>
+<div><small id="live">Capitol broadcast</small><h1>The Arena</h1><p id="phase">Connecting to the Games…</p><strong id="timer"></strong></div></section>
+<div id="reminder" role="status"></div>
+<nav id="tabs"></nav><div id="view">Loading live standings…</div>
+<footer>Capitol Pulse · Fictional simulation · Credits cannot be bought or redeemed for cash. <a id="city" href="capitol.html">Visit the registry ↗</a></footer>
+</main><div role="status" id="toast"></div>
+<script src="supabase-config.js"></script><script type="module" src="arena.js"></script></body></html>
