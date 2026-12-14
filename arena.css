@@ -45,3 +45,31 @@ details{margin:16px 0}summary{cursor:pointer;color:var(--red)}
 .easy .stat,.easy small,.easy nav a{font-size:1rem;letter-spacing:0}
 @media(max-width:800px){.columns{grid-template-columns:1fr}.hero svg{opacity:.56;width:80%}.hero div{width:100%;padding:28px 5%;text-shadow:0 1px 5px #22111b;background:linear-gradient(90deg,#321e26 0%,#321e26a6 56%,transparent)}nav a{padding:10px 8px;letter-spacing:.035em}header .row{gap:6px}header button{padding:8px}article,.panel{padding:16px}.brand{width:100%}}
 @media(max-width:390px){.easy .profile{flex-wrap:wrap}.portrait{width:66px}}
+.wagers,.arcade{align-items:start}
+.wagers article+article{max-height:680px;overflow:auto}
+.markets,.quote,#stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.markets button{padding:9px 4px;overflow-wrap:anywhere}
+.pick-name{flex:1;min-width:0}
+.pick-name select{font-size:1rem}
+.guesses{display:flex;flex-wrap:wrap;gap:8px}
+.guesses button{flex:1 1 27%;white-space:normal}
+.quote{padding:14px 5px;text-align:center;background:#f4ecdf;border-radius:8px;color:#614f4d;font-size:.86rem}
+.quote strong{display:block;color:var(--red);font:1.55rem Georgia}
+.stake{width:100%;padding:14px}
+.console{background:radial-gradient(ellipse at 60% 0,#642f42,#271c29 68%);color:#fff7e2;border:none;padding:clamp(16px,4vw,36px);box-shadow:0 12px 25px #411c221a}
+.console small,#combo{color:#ffda99}
+.console h2{font-size:2.6rem}
+#stages i{height:5px;border-radius:8px;background:#ffffff30}
+#stages .active{background:#ffcf79;box-shadow:0 0 10px #ffc16670}
+#prompt{min-height:3em;font-size:1.15rem;text-align:center}
+.pads{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pads button{touch-action:manipulation;user-select:none;min-height:118px;background:var(--pad);color:white;opacity:1;border:1px solid #fff4;border-bottom:5px solid #120d1b66;border-radius:18px;font-size:1rem;transition:box-shadow .12s,transform .12s}
+.pads button span{display:block;font:2.8rem Georgia;line-height:1.25}
+#pad0{--pad:#97451f;--glow:#ffca66}#pad1{--pad:#126561;--glow:#7eedd8}#pad2{--pad:#693888;--glow:#e3a8ff}#pad3{--pad:#294b8b;--glow:#99dfff}
+.pads button.lit,.pads button:active:enabled{color:#25132d;background:var(--glow);box-shadow:0 0 22px var(--glow);transform:scale(.97)}
+.pads button:focus-visible{outline-color:white}
+#controls{margin-top:22px}
+#controls button{flex:1}
+#controls .primary{background:#ffda99;color:#412330}
+@media(max-width:480px){.pads button{min-height:95px}.wagers .profile{flex-wrap:nowrap;gap:10px}.wagers .portrait{width:58px}.markets button{font-size:.84rem}.quote{font-size:.8rem}#controls button{flex-basis:100%}}
+@media(prefers-reduced-motion:reduce){.pads button{transition:none}.pads button.lit{transform:none}}

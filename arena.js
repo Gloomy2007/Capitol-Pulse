@@ -7,7 +7,7 @@ const districts = [
  ['✧','Starwatch','The northern observatory keeps time for every district in the valley.','Planning','Low stamina','I make three plans before I leave the gate.','#47416a','#efbb87','#241c2a'],
  ['≋','Windward','Sail lofts and tidal mills line the inlet where the western winds meet.','Agility','Heat','I learned to balance on a moving deck.','#23666d','#975132','#241816']
 ]
-const pages = {arena:'Arena',desk:'My tribute',bets:'Bets',live:'Live feed',events:'Events',archive:'Winners',profile:'My stats'}
+const pages = {arena:'Arena',desk:'My tribute',bets:'Bets',play:'Mini game',live:'Live feed',events:'Events',archive:'Winners',profile:'My stats'}
 const esc = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const btn = (label,op,id=0,v=0,primary=false) => `<button type="button" class="${primary?'primary':''}" data-op="${op}" data-id="${id}" data-v="${v}">${label}</button>`
 const guest = '<a class="button" href="index.html">Sign in to play ↗</a>'
@@ -58,19 +58,173 @@ function desk(){
  ${t.gear<=2?btn('Field kit +2 · 50 credits','gear',t.id,2):''}
  <h3>Alliance</h3><p>Both gain +3 survival. Each round carries a 25% chance of betrayal. All alliances break before the final duel.</p>
  ${t.ally?'Allied with '+who(t.ally).name:state.round===5?'Final duel · solo only':state.roster.filter(x=>!x.died&&!x.ally&&x.id!==t.id).map(x=>btn('Team with '+x.name,'ally',x.id)).join(' ')||'No free allies.'}`:''}
- </article><article><small>Mini game · Once per round</small><h3>Signal recall</h3><p>Remember five district symbols. Repeat them in order to earn ${Math.max(5,25-2*m.wins)} credits.</p>
- <div id="play">${m.played===tick()?'Next attempt at the round change.':btn('Reveal sequence','start',0,0,true)}</div></article></div>`
+ </article><article><small>Mini game</small><h3>Pulse Run</h3><p>Match three waves of signals to earn ${reward()} credits. Free retries and unlimited practice.</p><a class="button" href="#play">Play Pulse Run →</a></article></div>`
 }
-const markets={win:'Will they win?',exit:'Round of death',kills:'Total kills'}
-const answer=(type,v)=>type==='win'?(v?'Yes':'No'):type==='exit'&&!v?'Survives':v
+const markets={win:'Winner',exit:'Exit round',kills:'Total kills'}
+const answer=(type,v)=>type==='win'?(v?'Wins':'Doesn’t win'):type==='exit'?(v?'Round '+v:'Survives'):v+' kill'+(v===1?'':'s')
+let slip={market:'win'}
+function bettingWindow(){
+ const early=state.round===6
+ const round=early?1:state.round, game=state.game+Number(early)
+ const roster=state.roster.filter(t=>early||!t.died)
+ const tickets=(state.bets||[]).filter(b=>b.game===game&&b.placed_round===round)
+ return {early,round,game,roster,tickets}
+}
 function bets(){
- const m=state.me,list=state.bets||[]
- return `<h2>Prediction desk</h2><p>One 10-credit stake per category in round 1. Returns include the stake. Results settle at the ceremony. An elimination counts as one kill.</p>
- <div class="grid">${Object.entries(markets).map(([k,label])=>{
- let ticket=list.find(x=>x.game===state.game&&x.market===k)
- return `<article><h3>${label}</h3>${ticket?'Bet placed on '+who(ticket.target).name:state.round!==1?'Opens next game':`<form data-action="bet" data-market="${k}"><label>Tribute<select name="target">${options(state.roster)}</select></label><label>Prediction · total return<select name="guess">${Array.from({length:k==='win'?2:6},(_,i)=>`<option value="${i}">${answer(k,i)} · ${Math.max(11,(!i&&k==='win'?12:!i&&k==='kills'?18:45)-Math.min(m.wins,10))} credits</option>`).join('')}</select></label><button class="primary">Bet 10 credits</button></form>`}</article>`
- }).join('')}</div><h2>Recent bets</h2>${list.map(b=>`<div class="feed">Game ${b.game} · ${who(b.target).name} · ${markets[b.market]} · ${answer(b.market,b.guess)} <strong>${b.won===null?'Pending':b.won?'Won · +'+b.prize:'Lost · −10'}</strong></div>`).join('')||'No bets yet.'}`
+ const {early,round,game,roster,tickets}=bettingWindow()
+ const m=state.me, list=state.bets||[]
+ if(slip.tick!==tick()){
+  slip={tick:tick(),market:Object.keys(markets).find(k=>!tickets.some(b=>b.market===k))||'win',target:m?.pick}
+ }
+ const k=slip.market, ticket=tickets.find(b=>b.market===k)
+ const t=roster.find(a=>a.id===(ticket?.target||slip.target))||roster[0]
+ slip.target=t.id
+ const kills=early?0:t.kills
+ const choices=k==='win'?[1,0]:k==='exit'?[...Array.from({length:6-round},(_,i)=>round+i),0]:Array.from({length:7-round},(_,i)=>kills+i)
+ if(!choices.includes(slip.guess))slip.guess=choices[0]
+ const guess=ticket?.guess??slip.guess
+ const base=k==='win'&&!guess?12+round-1:k==='kills'&&guess===kills?18:45-7*(round-1)
+ const prize=ticket?.prize??Math.max(11,base-Math.min(m?.wins||0,10))
+ return `<div class="row"><h2>Prediction desk</h2><strong class="tag">${early?'Early picks':'Bets open'} · Game ${game} / R${round}</strong></div>
+ <p>${early?'The ceremony is on. These picks count toward round 1 of the next game.':'Choose an active tribute. You can bet without backing them.'} One bet per category each round.</p>
+ <div class="columns wagers">
+ <article><div class="markets">${Object.entries(markets).map(([key,title])=>`<button data-op="market" data-key="${key}" aria-pressed="${key===k}">${tickets.some(b=>b.market===key)?'✓ ':''}${title}</button>`).join('')}</div>
+ <div class="profile">${portrait(t.id)}<div class="pick-name"><label>Tribute<select id="target" ${ticket?'disabled':''}>${roster.map(a=>`<option value="${a.id}" ${a===t?'selected':''}>${a.name}</option>`).join('')}</select></label>
+ <div class="stat">District 0${t.id} · ${kills} kills</div></div></div>
+ <h3>${{win:'Will they win?',exit:'When will they exit?',kills:'How many kills by the end?'}[k]}</h3>
+ <div class="guesses">${choices.map(v=>`<button data-op="guess" data-v="${v}" aria-pressed="${v===guess}" ${ticket?'disabled':''}>${answer(k,v)}</button>`).join('')}</div>
+ <div class="quote"><div>Stake<strong>10</strong></div><div>Return<strong>${prize}</strong></div><div>Net if right<strong>+${prize-10}</strong></div></div>
+ ${ticket?`<p class="tag">✓ Bet placed · ${t.name} · ${answer(k,guess)}</p><p>${tickets.length<3?'Choose an unchecked category for another prediction.':(round===5?'All picks are in. Early picks open at the ceremony.':'All three picks are in. New picks open in round '+(round+1)+'.')}</p>`:!m?'<a class="button" href="index.html#bets">Sign in to place bets ↗</a>':state.balance<10?'<p>You need 10 credits. <a href="#play">Play Pulse Run →</a></p>':`<button class="primary stake" data-op="stake">Bet 10 credits on ${t.name}</button>`}
+ <p class="stat">Virtual credits only. Picks are final. A miss costs 10 credits. Returns include the stake and are paid at the ceremony.</p>
+ </article>
+ <article><small>Personal record</small><h3>My tickets</h3>
+ ${list.map(b=>`<div class="feed"><small>Game ${b.game} · Round ${b.placed_round} · ${markets[b.market]}</small><p>${who(b.target).name} · ${answer(b.market,b.guess)}</p><strong class="${b.won===false?'out':'tag'}">${b.won===null?'Pending · '+b.prize+' possible':b.won?'Won · +'+(b.prize-10)+' net':'Lost · −10'}</strong></div>`).join('')||'<p>Your predictions will appear here.</p>'}
+ </article></div>`
 }
+function refreshSlip(focus){
+ $('view').innerHTML=bets()
+ if(focus)$('view').querySelector(focus)?.focus({preventScroll:true})
+}
+$('view').onchange=e=>{
+ if(e.target.id==='target'){
+  slip.target=Number(e.target.value)
+  slip.guess=undefined
+  refreshSlip('#target')
+ }
+}
+const signals=[['☀','Sun'],['▲','Peak'],['◆','Gem'],['≋','Tide']]
+let audio,runResult='',combo=0
+const reward=()=>Math.max(5,25-2*(state.me?.wins||0))
+const paid=()=>state.me?.rewarded===tick()
+function arcade(){
+ const best=Number(localStorage.pulseBest)||0
+ return `<div class="columns arcade"><article class="console">
+ <div class="row"><small>Arcade / 01</small><button data-op="sound" id="sound" aria-pressed="${localStorage.sound==='on'}">Sound ${localStorage.sound==='on'?'on':'off'}</button></div>
+ <h2>Pulse Run</h2>
+ <div id="stages"><i></i><i></i><i></i></div>
+ <div class="row"><b id="level">Three waves</b><span id="combo">Best streak · ${best}</span></div>
+ <p id="prompt" role="status">${runResult||'Watch the lights, then repeat the pattern.'}</p>
+ <div class="pads">${signals.map(([icon,name],i)=>`<button aria-label="${name}, key ${i+1}" data-op="pad" data-id="${i}" id="pad${i}" disabled><span>${icon}</span>${i+1} · ${name}</button>`).join('')}</div>
+ <div class="row" id="controls">${state.me&&!paid()?btn('Play for '+reward()+' credits','start',0,0,true):!state.me?'<a class="button" href="index.html#play">Sign in to earn credits ↗</a>':'<strong>✓ Round reward collected</strong>'}
+ ${btn('Free practice','practice')}</div></article>
+ <article><small>How to play</small><h3>Follow the lights</h3><p>Repeat three signals, then four, then five. Each wave adds a signal and plays a little faster.</p>
+ <p>Tap the pads or use keys 1–4. You have as much time as you need between taps until the arena round changes. Easy read slows playback.</p>
+ <p>${state.me?'Earn '+reward()+' credits once per round. Retry missed patterns for free.':'Sign in to earn credits.'} Practice is unlimited and never changes your wallet.</p>
+ <a href="#bets">Go to prediction desk →</a></article></div>`
+}
+function soundOn(){
+ if(localStorage.sound!=='on'||!window.AudioContext)return
+ audio??=new AudioContext()
+ if(audio.state==='suspended')audio.resume().catch(()=>{})
+}
+function light(i,ms=240){
+ const el=$('pad'+i)
+ if(!el)return
+ clearTimeout(el.dim)
+ el.classList.add('lit')
+ el.dim=setTimeout(()=>el.classList.remove('lit'),ms)
+ if(audio&&localStorage.sound==='on'){
+  const o=audio.createOscillator(),gain=audio.createGain()
+  o.frequency.value=[293.66,369.99,440,587.33][i]
+  gain.gain.value=.09
+  gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.28)
+  o.connect(gain).connect(audio.destination)
+  o.start();o.stop(audio.currentTime+.3)
+ }
+}
+function pads(enabled){
+ for(let i=0;i<4;i++)$('pad'+i).disabled=!enabled
+}
+function play(sequence,practice=false){
+ memory={sequence,practice,wave:1,ready:false,pos:0}
+ runResult=''
+ $('controls').innerHTML=btn('End run','quit')
+ showWave(memory)
+}
+function showWave(run){
+ if(memory!==run)return
+ const pace=(document.documentElement.classList.contains('easy')?1300:800)-80*run.wave
+ run.pos=0
+ run.ready=false
+ pads(false)
+ $('level').textContent=(run.practice?'Practice':'Live')+' · Wave '+run.wave+'/3'
+ $('combo').textContent='Streak · '+combo
+ $('prompt').textContent='Watch the pattern…'
+ const bars=$('stages').children
+ for(let i=0;i<3;i++)bars[i].className=i<run.wave?'active':''
+ let pos=0
+ function cue(){
+  if(memory!==run)return
+  if(pos===run.wave+2){
+   $('prompt').textContent='Your turn · 0 / '+pos
+   run.ready=true
+   pads(true)
+   return
+  }
+  const i=run.sequence[pos++]
+  $('prompt').textContent=pos+' · '+signals[i][1]
+  light(i,pace*.68)
+  setTimeout(cue,pace)
+ }
+ setTimeout(cue,600)
+}
+function tap(i){
+ const run=memory
+ if(!run?.ready)return
+ light(i)
+ if(run.sequence[run.pos]!==i){
+  combo=0
+  runResult='Missed! Expected '+signals[run.sequence[run.pos]][1]+'. Try a fresh run.'
+  memory=null
+  draw()
+  return
+ }
+ run.pos++
+ combo++
+ localStorage.pulseBest=Math.max(Number(localStorage.pulseBest)||0,combo)
+ $('combo').textContent='Streak · '+combo
+ $('prompt').textContent='Your turn · '+run.pos+' / '+(run.wave+2)
+ if(run.pos<run.wave+2)return
+ run.ready=false
+ pads(false)
+ if(run.wave<3){
+  $('prompt').textContent='Wave cleared! One more signal…'
+  run.wave++
+  setTimeout(()=>showWave(run),850)
+ }else{
+  memory=null
+  runResult='✦ All three waves cleared! '
+  if(run.practice){runResult+='Practice complete.';draw()}
+  else{
+   $('prompt').textContent='Collecting reward…'
+   request('solve',0,run.sequence.join(''))
+  }
+ }
+}
+document.addEventListener('keydown',e=>{
+ if(memory?.ready&&!e.repeat&&/^[1-4]$/.test(e.key)&&!e.altKey&&!e.ctrlKey&&!e.metaKey)tap(Number(e.key)-1)
+})
+
 function schedule(){
  const start=end()-state.round*600000
  return [0,3600000].flatMap(delta=>[
@@ -90,14 +244,15 @@ function events(){
 }
 function stats(){
  const m=state.me
- return `<h2>Rank ${m.wins+1} · ${state.balance} credits</h2><p>Each champion win raises your rank by one. Champion rewards fall by 10 credits to a minimum of 20, recall by 2 to a minimum of 5, and bet returns by 1 for the first 10 ranks, with a floor of 11.</p>
+ return `<h2>Rank ${m.wins+1} · ${state.balance} credits</h2><p>Each champion win raises your rank by one. Champion rewards fall by 10 credits to a minimum of 20, Pulse Run by 2 to a minimum of 5, and bet returns by 1 for the first 10 ranks, with a floor of 11.</p>
  <div class="grid">${[['Championships',m.wins,'Laurel'],['Correct bets',m.good,'Oracle'],['Missed bets',m.bad,'Underdog']].map(([label,count,badge])=>`<article><small>${label}</small><h3>${count}</h3>${[1,5,10,25].map(n=>`<p class="${count>=n?'tag':'stat'}">${count>=n?'✦ Earned':'◇ Locked'} · ${badge} ${n}</p>`).join('')}</article>`).join('')}</div>`
 }
 function content(){
  const p=page(),m=state.me
- if(!m&&['desk','bets','profile'].includes(p))return `<h2>${pages[p]}</h2><p>Sign in for your own tribute, credits and stats.</p><br>${guest}`
+ if(!m&&['desk','profile'].includes(p))return `<h2>${pages[p]}</h2><p>Sign in for your own tribute, credits and stats.</p><br>${guest}`
  if(p==='desk')return desk()
  if(p==='bets')return bets()
+ if(p==='play')return arcade()
  if(p==='profile')return stats()
  if(p==='events')return events()
  if(p==='live')return `<div class="columns"><section><div class="row"><h2>Dispatches</h2>${m?btn(watching?'Show all':'Following only','filter'):''}</div><div id="stream">${feed()}</div></section><section><article><h3>Post an update</h3>${m?`<form data-action="post"><label>Tribute<select name="target">${options(state.roster)}</select></label><label>Public message<input name="message" maxlength="160" required placeholder="160 characters max"></label><p class="stat">Your username appears publicly. Keep personal details private.</p><button class="primary">Post update</button></form>`:guest}</article></section></div>`
@@ -108,7 +263,7 @@ function content(){
   return `<a href="#arena">← All districts</a><h2>${d[0]} District 0${id} · ${d[1]}</h2><p>${d[2]}</p><div class="columns">${card(who(id))}<section><h3>District dispatches</h3>${feed(id)}</section></div>`
  }
  return `<div class="row"><h2>District tributes</h2><a href="#live">Live dispatches →</a></div>
- <p>${!m?'Visitor mode · Sign in to back a tribute.':m.pick?'You back '+who(m.pick).name+'. Visit My tribute for gear and alliances.':state.round===1?'Choose one tribute to back for this game. Your choice is final.':'Backing and bets reopen in round 1. Try Signal recall under My tribute.'}</p>
+ <p>${!m?'Visitor mode · Sign in to back a tribute.':m.pick?'You back '+who(m.pick).name+'. Visit My tribute for gear and alliances.':state.round===1?'Choose one tribute to back for this game. Your choice is final.':'Backing reopens in round 1. <a href="#bets">Place a bet</a> or <a href="#play">play Pulse Run</a>.'}</p>
  <details><summary>How the Games work</summary>Five rounds, one elimination every ten minutes, then a ten-minute ceremony. Survival uses strength + intelligence + skill − weakness + gear + alliance, plus a random roll each round. The lowest score exits. Estimates use the fixed score and are approximate. All viewers share the same six tributes.</details>
  <div class="grid">${state.roster.map(card).join('')}</div>`
 }
@@ -119,7 +274,7 @@ function clock(){
  const e=schedule().find(x=>localStorage['event'+x.at]&&x.at-current()<=60000&&x.at-current()>-600000)
  const msg=e?e.title+(e.at>current()?' starts at '+time(e.at):' is live')+' · Open Events':''
  if($('reminder').textContent!==msg)$('reminder').textContent=msg
- if(memory&&!sec){memory=null;toast("Round ended. Try a new sequence.")}
+ if(memory&&!sec){memory=null;combo=0;runResult='Round ended.';pads(false);$('prompt').textContent='Round ended. Refreshing…'}
  if(!busy&&!memory&&(Date.now()-lastRead>15000||(!sec&&Date.now()-lastRead>3000)))request()
 }
 function draw(){
@@ -139,31 +294,24 @@ async function request(op='read',target_id=0,choice='',val=0){
  try{
   const {data,error}=await db.rpc('arena',{op,target_id,choice,val,tick:previous||0})
   if(error)throw error
-  const changed=JSON.stringify(state?.roster)!==JSON.stringify(data.roster)||state?.balance!==data.balance
+  const changed=state?.me?.rewarded!==data.me?.rewarded||JSON.stringify(state?.bets)!==JSON.stringify(data.bets)||JSON.stringify(state?.roster)!==JSON.stringify(data.roster)||state?.balance!==data.balance
   state=data
   offset=Date.parse(data.server)-Date.now()
   if(op!=="read"&&op!=="start")memory=null
-  if(previous&&previous!==tick())stop()
-  if(op!=='read'||previous!==tick()||changed&&!['live','events','bets'].includes(page()))draw()
+  if(previous&&previous!==tick()){stop();runResult='';combo=0;slip={}}
+  if(op==='solve')runResult='✦ All waves cleared! '+data.note
+  if(op==='bet')slip.guess=undefined
+  if(op!=='read'||previous!==tick()||changed&&!['live','events'].includes(page()))draw()
   else if($('stream'))$('stream').innerHTML=feed()
-  if(op==='start'&&page()==='desk')play(data.sequence)
+  if(op==='start'&&page()==='play')play(data.sequence)
   if(data.note)toast(data.note)
   else if(op!=='read'&&op!=='start')toast(({pick:'Tribute backed',bet:'Bet placed',post:'Update posted',gear:'Gear delivered',ally:'Alliance formed',follow:'Following list updated'})[op])
  }catch(e){
   toast(e.code==='23505'?'Already entered this category.':e.message||'Connection lost. Retrying…')
+  if(op==='solve'){runResult='Could not confirm your reward. Refresh to check your balance.';draw()}
+  if(op==='bet'||op==='start')lastRead=0
   if(!state)$('view').innerHTML=btn('Retry connection','retry')
  }finally{busy=false}
-}
-function play(seq){
- const symbols=['☀ Sun','▲ Peak','◆ Gem','≋ Tide']
- memory={tick:tick(),answer:'',ready:false}
- const active=memory
- $('play').innerHTML='<p class="number">'+seq.map(i=>symbols[i]).join(' · ')+'</p>'
- setTimeout(()=>{
-  if(memory!==active||!$('play'))return
-  memory.ready=true
-  $('play').innerHTML='<p id="progress">Repeat the sequence</p>'+symbols.map((x,i)=>btn(x,'tap',i)).join(' ')
- },document.documentElement.classList.contains('easy')?8500:5000)
 }
 function stop(){
  spoken=null
@@ -190,8 +338,29 @@ $('view').onclick=e=>{
  const b=e.target.closest('[data-op]')
  if(!b)return
  const {op,id,v}=b.dataset
- if(memory&&op!=="tap")return toast("Finish the sequence first.")
+ if(memory&&!['pad','quit','sound'].includes(op))return
  switch(op){
+ case 'market':
+  slip.market=b.dataset.key;slip.guess=undefined
+  refreshSlip('[data-key="'+slip.market+'"]');break
+ case 'guess':
+  slip.guess=Number(v);refreshSlip('.guesses [aria-pressed=true]');break
+ case 'stake':
+  if(busy)return toast('Refreshing. Please retry in a moment.')
+  b.disabled=true
+  request('bet',slip.target,slip.market,slip.guess).finally(()=>{b.disabled=false})
+  break
+ case 'sound':
+  localStorage.sound=localStorage.sound==='on'?'off':'on'
+  b.textContent='Sound '+localStorage.sound
+  b.setAttribute('aria-pressed',String(localStorage.sound==='on'))
+  soundOn();break
+ case 'practice':
+  if(busy)return toast('Please wait for the refresh.')
+  soundOn();play(Array.from({length:5},()=>Math.floor(Math.random()*4)),true);break
+ case 'start':soundOn();request('start');break
+ case 'pad':tap(+id);break
+ case 'quit':memory=null;combo=0;runResult='';draw();break
  case 'filter':watching=!watching;draw();break
  case 'remind':
   if(localStorage['event'+id])localStorage.removeItem('event'+id)
@@ -200,16 +369,6 @@ $('view').onclick=e=>{
  case 'speak':speak(+id);break
  case 'stop':stop();break
  case 'retry':location.reload();break
- case 'tap':
-  if(!memory?.ready)return
-  memory.answer+=id
-  $('progress').textContent=memory.answer.length+' / 5'
-  if(memory.answer.length===5){
-   const answer=memory.answer
-   memory=null
-   request('solve',0,answer)
-  }
-  break
  default:request(op,+id,'',+v)
  }
 }
@@ -226,7 +385,7 @@ function mode(){
 }
 mode()
 $('easy').onclick=()=>{localStorage.easy=localStorage.easy==='yes'?'no':'yes';mode()}
-window.onhashchange=()=>{memory=null;stop();draw();$('tabs').scrollIntoView()}
+window.onhashchange=()=>{if(memory)combo=0;memory=null;stop();draw();$('tabs').scrollIntoView()}
 window.onpageshow=e=>{if(e.persisted)location.reload()}
 $('session').onclick=()=>location.assign('index.html')
 async function init(){

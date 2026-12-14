@@ -79,7 +79,7 @@ const form = document.getElementById("auth-form");
         const { error: sessionError } = await supabaseClient.auth.setSession({ access_token: data.session.access_token, refresh_token: data.session.refresh_token });
         if (sessionError) throw sessionError;
         showStatus("Welcome, " + username + ". Your Capitol pass is active. Opening the registry…", false);
-        window.setTimeout(function () { window.location.assign("arena.html"); }, 700);
+        window.setTimeout(function () { window.location.assign("arena.html" + (["#play", "#bets"].includes(location.hash) ? location.hash : "")); }, 700);
       } catch (error) {
         showStatus(error?.message || "The sign-in service could not be reached. Please try again.", true);
       } finally {
