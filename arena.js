@@ -11,7 +11,7 @@ const pages = {arena:'Arena',desk:'My tribute',bets:'Bets',play:'Mini game',live
 const esc = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const btn = (label,op,id=0,v=0,primary=false) => `<button type="button" class="${primary?'primary':''}" data-op="${op}" data-id="${id}" data-v="${v}">${label}</button>`
 const guest = '<a class="button" href="index.html">Sign in to play ↗</a>'
-let state, db, busy=false, offset=0, toastTimer, watching=false, memory=null, spoken, lastRead=0
+let state, db, busy=false, offset=0, toastTimer, watching=false, spoken, lastRead=0
 let page=()=>location.hash.slice(1)||'arena'
 const who=id=>state.roster[id-1]
 const tick=()=>state.game*10+state.round
@@ -58,7 +58,7 @@ function desk(){
  ${t.gear<=2?btn('Field kit +2 · 50 credits','gear',t.id,2):''}
  <h3>Alliance</h3><p>Both gain +3 survival. Each round carries a 25% chance of betrayal. All alliances break before the final duel.</p>
  ${t.ally?'Allied with '+who(t.ally).name:state.round===5?'Final duel · solo only':state.roster.filter(x=>!x.died&&!x.ally&&x.id!==t.id).map(x=>btn('Team with '+x.name,'ally',x.id)).join(' ')||'No free allies.'}`:''}
- </article><article><small>Mini game</small><h3>Pulse Run</h3><p>Match three waves of signals to earn ${reward()} credits. Free retries and unlimited practice.</p><a class="button" href="#play">Play Pulse Run →</a></article></div>`
+ </article><article><small>Mini game</small><h3>Capitol Sprint</h3><p>Collect 10 suns in one run to earn ${reward()} credits. Free retries and unlimited practice.</p><a class="button" href="#play">Play Capitol Sprint →</a></article></div>`
 }
 const markets={win:'Winner',exit:'Exit round',kills:'Total kills'}
 const answer=(type,v)=>type==='win'?(v?'Wins':'Doesn’t win'):type==='exit'?(v?'Round '+v:'Survives'):v+' kill'+(v===1?'':'s')
@@ -94,7 +94,7 @@ function bets(){
  <h3>${{win:'Will they win?',exit:'When will they exit?',kills:'How many kills by the end?'}[k]}</h3>
  <div class="guesses">${choices.map(v=>`<button data-op="guess" data-v="${v}" aria-pressed="${v===guess}" ${ticket?'disabled':''}>${answer(k,v)}</button>`).join('')}</div>
  <div class="quote"><div>Stake<strong>10</strong></div><div>Return<strong>${prize}</strong></div><div>Net if right<strong>+${prize-10}</strong></div></div>
- ${ticket?`<p class="tag">✓ Bet placed · ${t.name} · ${answer(k,guess)}</p><p>${tickets.length<3?'Choose an unchecked category for another prediction.':(round===5?'All picks are in. Early picks open at the ceremony.':'All three picks are in. New picks open in round '+(round+1)+'.')}</p>`:!m?'<a class="button" href="index.html#bets">Sign in to place bets ↗</a>':state.balance<10?'<p>You need 10 credits. <a href="#play">Play Pulse Run →</a></p>':`<button class="primary stake" data-op="stake">Bet 10 credits on ${t.name}</button>`}
+ ${ticket?`<p class="tag">✓ Bet placed · ${t.name} · ${answer(k,guess)}</p><p>${tickets.length<3?'Choose an unchecked category for another prediction.':(round===5?'All picks are in. Early picks open at the ceremony.':'All three picks are in. New picks open in round '+(round+1)+'.')}</p>`:!m?'<a class="button" href="index.html#bets">Sign in to place bets ↗</a>':state.balance<10?'<p>You need 10 credits. <a href="#play">Play Capitol Sprint →</a></p>':`<button class="primary stake" data-op="stake">Bet 10 credits on ${t.name}</button>`}
  <p class="stat">Virtual credits only. Picks are final. A miss costs 10 credits. Returns include the stake and are paid at the ceremony.</p>
  </article>
  <article><small>Personal record</small><h3>My tickets</h3>
@@ -112,119 +112,41 @@ $('view').onchange=e=>{
   refreshSlip('#target')
  }
 }
-const signals=[['☀','Sun'],['▲','Peak'],['◆','Gem'],['≋','Tide']]
-let audio,runResult='',combo=0
+let sprint=null
 const reward=()=>Math.max(5,25-2*(state.me?.wins||0))
-const paid=()=>state.me?.rewarded===tick()
 function arcade(){
- const best=Number(localStorage.pulseBest)||0
- return `<div class="columns arcade"><article class="console">
- <div class="row"><small>Arcade / 01</small><button data-op="sound" id="sound" aria-pressed="${localStorage.sound==='on'}">Sound ${localStorage.sound==='on'?'on':'off'}</button></div>
- <h2>Pulse Run</h2>
- <div id="stages"><i></i><i></i><i></i></div>
- <div class="row"><b id="level">Three waves</b><span id="combo">Best streak · ${best}</span></div>
- <p id="prompt" role="status">${runResult||'Watch the lights, then repeat the pattern.'}</p>
- <div class="pads">${signals.map(([icon,name],i)=>`<button aria-label="${name}, key ${i+1}" data-op="pad" data-id="${i}" id="pad${i}" disabled><span>${icon}</span>${i+1} · ${name}</button>`).join('')}</div>
- <div class="row" id="controls">${state.me&&!paid()?btn('Play for '+reward()+' credits','start',0,0,true):!state.me?'<a class="button" href="index.html#play">Sign in to earn credits ↗</a>':'<strong>✓ Round reward collected</strong>'}
- ${btn('Free practice','practice')}</div></article>
- <article><small>How to play</small><h3>Follow the lights</h3><p>Repeat three signals, then four, then five. Each wave adds a signal and plays a little faster.</p>
- <p>Tap the pads or use keys 1–4. You have as much time as you need between taps until the arena round changes. Easy read slows playback.</p>
- <p>${state.me?'Earn '+reward()+' credits once per round. Retry missed patterns for free.':'Sign in to earn credits.'} Practice is unlimited and never changes your wallet.</p>
- <a href="#bets">Go to prediction desk →</a></article></div>`
+ return `<section class="sprint" id="track" aria-label="Capitol Sprint">
+ <div class="scene">
+ <canvas width="960" height="1440" id="sprint" aria-label="Three lanes. Jump red hurdles, slide under blue gates and dodge walls."></canvas>
+ <div class="hud"><span id="metres"></span><span id="suns"></span><span id="record"></span><button type="button" id="pauseRun" aria-label="Pause">Ⅱ</button></div>
+ <div id="cover"><h2 id="sprintTitle"></h2><p id="runTip"></p><button id="startRun" type="button">Start run</button></div>
+ </div>
+ <div class="steer">
+ <button data-move="left" aria-label="Move left">←</button><button data-move="up">↑ Jump</button>
+ <button data-move="down">↓ Slide</button><button data-move="right" aria-label="Move right">→</button></div>
+ <div class="sprintFoot"><span id="rewardLine" role="status"></span><button id="soundRun">Sound off</button></div>
+ </section>
+ <p class="sprintHelp">Swipe or use arrow keys. Jump red hurdles, slide under blue gates and switch lanes at an X. Press P to pause. ${state.me?'':'<a href="index.html#play">Sign in to earn credits →</a>'}</p>`
 }
-function soundOn(){
- if(localStorage.sound!=='on'||!window.AudioContext)return
- audio??=new AudioContext()
- if(audio.state==='suspended')audio.resume().catch(()=>{})
-}
-function light(i,ms=240){
- const el=$('pad'+i)
- if(!el)return
- clearTimeout(el.dim)
- el.classList.add('lit')
- el.dim=setTimeout(()=>el.classList.remove('lit'),ms)
- if(audio&&localStorage.sound==='on'){
-  const o=audio.createOscillator(),gain=audio.createGain()
-  o.frequency.value=[293.66,369.99,440,587.33][i]
-  gain.gain.value=.09
-  gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.28)
-  o.connect(gain).connect(audio.destination)
-  o.start();o.stop(audio.currentTime+.3)
- }
-}
-function pads(enabled){
- for(let i=0;i<4;i++)$('pad'+i).disabled=!enabled
-}
-function play(sequence,practice=false){
- memory={sequence,practice,wave:1,ready:false,pos:0}
- runResult=''
- $('controls').innerHTML=btn('End run','quit')
- showWave(memory)
-}
-function showWave(run){
- if(memory!==run)return
- const pace=(document.documentElement.classList.contains('easy')?1300:800)-80*run.wave
- run.pos=0
- run.ready=false
- pads(false)
- $('level').textContent=(run.practice?'Practice':'Live')+' · Wave '+run.wave+'/3'
- $('combo').textContent='Streak · '+combo
- $('prompt').textContent='Watch the pattern…'
- const bars=$('stages').children
- for(let i=0;i<3;i++)bars[i].className=i<run.wave?'active':''
- let pos=0
- function cue(){
-  if(memory!==run)return
-  if(pos===run.wave+2){
-   $('prompt').textContent='Your turn · 0 / '+pos
-   run.ready=true
-   pads(true)
-   return
+function openTrack(){
+ const info=()=>!state.me?'Visitor · Free practice':state.me.rewarded===tick()?'Reward collected · Free practice':'10 suns in one run = '+reward()+' credits · Once per round'
+ const runAction=async(op,choice='')=>{
+  const {data,error}=await db.rpc('arena',{op,choice,tick:tick()})
+  if(error){lastRead=0;throw error}
+  if(page()==='play'){
+   state=data
+   offset=Date.parse(data.server)-Date.now()
+   $('balance').textContent=state.balance.toLocaleString()+' credits'
   }
-  const i=run.sequence[pos++]
-  $('prompt').textContent=pos+' · '+signals[i][1]
-  light(i,pace*.68)
-  setTimeout(cue,pace)
+  lastRead=0
+  return data
  }
- setTimeout(cue,600)
+ return mountSprint($('track'),{
+  info,
+  begin:()=>state.me&&state.me.rewarded!==tick()?runAction('run'):null,
+  claim:async proof=>(await runAction('finish',proof)).note
+ })
 }
-function tap(i){
- const run=memory
- if(!run?.ready)return
- light(i)
- if(run.sequence[run.pos]!==i){
-  combo=0
-  runResult='Missed! Expected '+signals[run.sequence[run.pos]][1]+'. Try a fresh run.'
-  memory=null
-  draw()
-  return
- }
- run.pos++
- combo++
- localStorage.pulseBest=Math.max(Number(localStorage.pulseBest)||0,combo)
- $('combo').textContent='Streak · '+combo
- $('prompt').textContent='Your turn · '+run.pos+' / '+(run.wave+2)
- if(run.pos<run.wave+2)return
- run.ready=false
- pads(false)
- if(run.wave<3){
-  $('prompt').textContent='Wave cleared! One more signal…'
-  run.wave++
-  setTimeout(()=>showWave(run),850)
- }else{
-  memory=null
-  runResult='✦ All three waves cleared! '
-  if(run.practice){runResult+='Practice complete.';draw()}
-  else{
-   $('prompt').textContent='Collecting reward…'
-   request('solve',0,run.sequence.join(''))
-  }
- }
-}
-document.addEventListener('keydown',e=>{
- if(memory?.ready&&!e.repeat&&/^[1-4]$/.test(e.key)&&!e.altKey&&!e.ctrlKey&&!e.metaKey)tap(Number(e.key)-1)
-})
-
 function schedule(){
  const start=end()-state.round*600000
  return [0,3600000].flatMap(delta=>[
@@ -244,7 +166,7 @@ function events(){
 }
 function stats(){
  const m=state.me
- return `<h2>Rank ${m.wins+1} · ${state.balance} credits</h2><p>Each champion win raises your rank by one. Champion rewards fall by 10 credits to a minimum of 20, Pulse Run by 2 to a minimum of 5, and bet returns by 1 for the first 10 ranks, with a floor of 11.</p>
+ return `<h2>Rank ${m.wins+1} · ${state.balance} credits</h2><p>Each champion win raises your rank by one. Champion rewards fall by 10 credits to a minimum of 20, Capitol Sprint by 2 to a minimum of 5, and bet returns by 1 for the first 10 ranks, with a floor of 11.</p>
  <div class="grid">${[['Championships',m.wins,'Laurel'],['Correct bets',m.good,'Oracle'],['Missed bets',m.bad,'Underdog']].map(([label,count,badge])=>`<article><small>${label}</small><h3>${count}</h3>${[1,5,10,25].map(n=>`<p class="${count>=n?'tag':'stat'}">${count>=n?'✦ Earned':'◇ Locked'} · ${badge} ${n}</p>`).join('')}</article>`).join('')}</div>`
 }
 function content(){
@@ -263,7 +185,7 @@ function content(){
   return `<a href="#arena">← All districts</a><h2>${d[0]} District 0${id} · ${d[1]}</h2><p>${d[2]}</p><div class="columns">${card(who(id))}<section><h3>District dispatches</h3>${feed(id)}</section></div>`
  }
  return `<div class="row"><h2>District tributes</h2><a href="#live">Live dispatches →</a></div>
- <p>${!m?'Visitor mode · Sign in to back a tribute.':m.pick?'You back '+who(m.pick).name+'. Visit My tribute for gear and alliances.':state.round===1?'Choose one tribute to back for this game. Your choice is final.':'Backing reopens in round 1. <a href="#bets">Place a bet</a> or <a href="#play">play Pulse Run</a>.'}</p>
+ <p>${!m?'Visitor mode · Sign in to back a tribute.':m.pick?'You back '+who(m.pick).name+'. Visit My tribute for gear and alliances.':state.round===1?'Choose one tribute to back for this game. Your choice is final.':'Backing reopens in round 1. <a href="#bets">Place a bet</a> or <a href="#play">play Capitol Sprint</a>.'}</p>
  <details><summary>How the Games work</summary>Five rounds, one elimination every ten minutes, then a ten-minute ceremony. Survival uses strength + intelligence + skill − weakness + gear + alliance, plus a random roll each round. The lowest score exits. Estimates use the fixed score and are approximate. All viewers share the same six tributes.</details>
  <div class="grid">${state.roster.map(card).join('')}</div>`
 }
@@ -274,8 +196,7 @@ function clock(){
  const e=schedule().find(x=>localStorage['event'+x.at]&&x.at-current()<=60000&&x.at-current()>-600000)
  const msg=e?e.title+(e.at>current()?' starts at '+time(e.at):' is live')+' · Open Events':''
  if($('reminder').textContent!==msg)$('reminder').textContent=msg
- if(memory&&!sec){memory=null;combo=0;runResult='Round ended.';pads(false);$('prompt').textContent='Round ended. Refreshing…'}
- if(!busy&&!memory&&(Date.now()-lastRead>15000||(!sec&&Date.now()-lastRead>3000)))request()
+ if(!busy&&!sprint?.active()&&(Date.now()-lastRead>15000||(!sec&&Date.now()-lastRead>3000)))request()
 }
 function draw(){
  if(!state)return
@@ -283,7 +204,11 @@ function draw(){
  $('phase').textContent=state.round===6?'Ceremony · '+state.roster.find(t=>!t.died).name+' wins':'Round '+state.round+' of 5'+(state.round===2?' · Interviews live':'')
  $('balance').textContent=state.me?state.balance.toLocaleString()+' credits':'Visitor'
  $('tabs').innerHTML=Object.entries(pages).map(([k,v])=>`<a href="#${k}" ${page()===k?'aria-current="page"':''}>${v}</a>`).join('')
- $('view').innerHTML=content()
+ if(page()==='play'&&sprint)sprint.refresh()
+ else{
+  $('view').innerHTML=content()
+  if(page()==='play'){sprint=openTrack();$('tabs').scrollIntoView()}
+ }
  clock()
 }
 async function request(op='read',target_id=0,choice='',val=0){
@@ -297,19 +222,15 @@ async function request(op='read',target_id=0,choice='',val=0){
   const changed=state?.me?.rewarded!==data.me?.rewarded||JSON.stringify(state?.bets)!==JSON.stringify(data.bets)||JSON.stringify(state?.roster)!==JSON.stringify(data.roster)||state?.balance!==data.balance
   state=data
   offset=Date.parse(data.server)-Date.now()
-  if(op!=="read"&&op!=="start")memory=null
-  if(previous&&previous!==tick()){stop();runResult='';combo=0;slip={}}
-  if(op==='solve')runResult='✦ All waves cleared! '+data.note
+  if(previous&&previous!==tick()){stop();slip={}}
   if(op==='bet')slip.guess=undefined
   if(op!=='read'||previous!==tick()||changed&&!['live','events'].includes(page()))draw()
   else if($('stream'))$('stream').innerHTML=feed()
-  if(op==='start'&&page()==='play')play(data.sequence)
   if(data.note)toast(data.note)
-  else if(op!=='read'&&op!=='start')toast(({pick:'Tribute backed',bet:'Bet placed',post:'Update posted',gear:'Gear delivered',ally:'Alliance formed',follow:'Following list updated'})[op])
+  else if(op!=='read')toast(({pick:'Tribute backed',bet:'Bet placed',post:'Update posted',gear:'Gear delivered',ally:'Alliance formed',follow:'Following list updated'})[op])
  }catch(e){
   toast(e.code==='23505'?'Already entered this category.':e.message||'Connection lost. Retrying…')
-  if(op==='solve'){runResult='Could not confirm your reward. Refresh to check your balance.';draw()}
-  if(op==='bet'||op==='start')lastRead=0
+  if(op==='bet')lastRead=0
   if(!state)$('view').innerHTML=btn('Retry connection','retry')
  }finally{busy=false}
 }
@@ -338,7 +259,6 @@ $('view').onclick=e=>{
  const b=e.target.closest('[data-op]')
  if(!b)return
  const {op,id,v}=b.dataset
- if(memory&&!['pad','quit','sound'].includes(op))return
  switch(op){
  case 'market':
   slip.market=b.dataset.key;slip.guess=undefined
@@ -350,17 +270,6 @@ $('view').onclick=e=>{
   b.disabled=true
   request('bet',slip.target,slip.market,slip.guess).finally(()=>{b.disabled=false})
   break
- case 'sound':
-  localStorage.sound=localStorage.sound==='on'?'off':'on'
-  b.textContent='Sound '+localStorage.sound
-  b.setAttribute('aria-pressed',String(localStorage.sound==='on'))
-  soundOn();break
- case 'practice':
-  if(busy)return toast('Please wait for the refresh.')
-  soundOn();play(Array.from({length:5},()=>Math.floor(Math.random()*4)),true);break
- case 'start':soundOn();request('start');break
- case 'pad':tap(+id);break
- case 'quit':memory=null;combo=0;runResult='';draw();break
  case 'filter':watching=!watching;draw();break
  case 'remind':
   if(localStorage['event'+id])localStorage.removeItem('event'+id)
@@ -385,7 +294,7 @@ function mode(){
 }
 mode()
 $('easy').onclick=()=>{localStorage.easy=localStorage.easy==='yes'?'no':'yes';mode()}
-window.onhashchange=()=>{if(memory)combo=0;memory=null;stop();draw();$('tabs').scrollIntoView()}
+window.onhashchange=()=>{sprint?.destroy();sprint=null;stop();draw();$('tabs').scrollIntoView()}
 window.onpageshow=e=>{if(e.persisted)location.reload()}
 $('session').onclick=()=>location.assign('index.html')
 async function init(){

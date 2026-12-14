@@ -5,6 +5,7 @@ await db.exec("create role anon; create role authenticated; create role service_
 await db.exec("insert into auth.users values(auth.uid(),'cp-test@members.capitolpulse.invalid')")
 const assert=require('node:assert/strict')
 await db.exec(fs.readFileSync('supabase/migrations/20261214142207_round_tickets_and_pulse_run.sql','utf8'))
+await db.exec(fs.readFileSync('supabase/migrations/20261214143804_capitol_sprint.sql','utf8'))
 let tick=11
 async function act(op='read',id=1,ch='',v=0){
  return (await db.query('select public.arena($1,$2,$3,$4,$5) a',[op,id,ch,v,tick])).rows[0].a
@@ -16,13 +17,17 @@ const advance=async()=>{
  return s
 }
 for(const op of ['read','follow','pick','gear','ally','post'])await act(op,op==='ally'?2:1,'hello',1)
-await act('start')
-await act('solve',1,'wrong')
-const seq=(await act('start')).sequence
-let s=await act('solve',1,seq.join(''))
+const run=await act('run')
+assert.equal(run.course.length,96)
+const moves=run.course.slice(0,10).map(code=>Math.floor(code/10)+(code%10<4?0:code%10<7?3:6)).join('')
+const proof=run.run_id+':'+moves
+await assert.rejects(act('finish',1,proof),/too early/)
+await db.exec("update private.fans set run_started=now()-interval '30 seconds'")
+await assert.rejects(act('finish',1,run.run_id+':0000000000'))
+let s=await act('finish',1,proof)
 assert.equal(s.balance,1000)
-await assert.rejects(act('start'),/already collected/)
-await assert.rejects(act('solve',1,seq.join('')))
+await assert.rejects(act('run'),/Already rewarded/)
+await assert.rejects(act('finish',1,proof))
 for(let round=1;round<=5;round++){
  const alive=s.roster.find(t=>!t.died)
  if(round>1){
@@ -52,3 +57,4 @@ await assert.rejects(act('bet',1,'exit',2),/10 credits/)
 console.log('Passed: rounds 1–5, prize settlement, duplicate bets, ceremony, funds, retries and reward limits')
 await db.close()
 })().catch(e=>{console.error(e.message,e.where,e.position);process.exitCode=1})
+
