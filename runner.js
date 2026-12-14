@@ -12,12 +12,12 @@ function sprintModel(course) {
     move(key) {
       if (key === 'left') lane = Math.max(0, lane - 1)
       if (key === 'right') lane = Math.min(2, lane + 1)
-      if (key === 'up' && !jump) { jump = .85; slide = 0 }
-      if (key === 'down') { jump = 0; slide = .72 }
+      if (key === 'up' && !jump) { jump = 1.08; slide = 0 }
+      if (key === 'down') { jump = 0; slide = .98 }
     },
     step(dt) {
       if (crash) return
-      const speed = Math.min(18, 10 + distance / 95)
+      const speed = Math.min(10, 7 + distance / 200)
       distance += speed * dt
       x += Math.sign(lane-x) * Math.min(Math.abs(lane-x),dt*6.6)
       jump = Math.max(0,jump-dt)
@@ -25,17 +25,17 @@ function sprintModel(course) {
       if (distance < 26 + index*17) return
       const here = Math.round(x)
       const gate = sprintGate(course[index%course.length], index, here)
-      const pose = jump > .075 && jump < .79 ? 1 : slide > 0 ? 2 : 0
+      const pose = jump > .075 && jump < 1.03 ? 1 : slide > 0 ? 2 : 0
       if (gate === 'wall' || gate === 'jump' && pose !== 1 || gate === 'slide' && pose !== 2) {
         crash = gate
         return 'crash'
       }
-      if (coins < 10 && trace.length < 2048) trace += String(here + 3*pose)
+      if (trace.length < 2048) trace += String(here + 3*pose)
       index++
       if (gate !== 'open') { coins++; return 'coin' }
     },
     snapshot() {
-      return {distance,index,coins,x,slide,crash,trace,course,height:Math.max(0,4*jump*(.85-jump)/(.85*.85))}
+      return {distance,index,coins,x,slide,crash,trace,course,multiplier:distance>=230?3:distance>=110?2:1,height:Math.max(0,4*jump*(1.08-jump)/(1.08*1.08))}
     }
   }
 }
@@ -281,6 +281,9 @@ function mountSprint(root, api) {
     const put=(id,value)=>{const el=byId(id);if(el.textContent!==value)el.textContent=value}
     put('metres',metres+' m')
     put('suns','☀ '+snap.coins)
+    put('boost',snap.multiplier+'×')
+    put('nextBoost',metres<110?'2× in '+(110-metres)+' m':metres<230?'3× in '+(230-metres)+' m':'Max boost')
+    put('runWallet',api.wallet())
     put('record','Best '+Math.max(best,metres)+' m')
     if(phase==='running'&&lastMode===phase&&lastPending===pending&&lastMessage===paidMessage)return
     lastMode=phase;lastMessage=paidMessage;lastPending=pending
@@ -288,7 +291,8 @@ function mountSprint(root, api) {
     put('pauseRun',phase==='paused'?'▶':'Ⅱ')
     byId('pauseRun').setAttribute('aria-label',phase==='paused'?'Resume':'Pause')
     put('rewardLine',paidMessage||api.info())
-    byId('startRun').disabled=pending||phase==='loading'
+    byId('startRun').disabled=(pending&&phase!=='paused')||phase==='loading'
+    if(phase==='over')put('startRun',pending?'Saving…':queued?'Retry saving':'Run again')
   }
   function panel(mode,title,body,button){
     phase=mode
@@ -311,10 +315,13 @@ function mountSprint(root, api) {
     status()
   }
   async function begin(){
-    if(pending||phase==='loading'||phase==='running')return
+    if(phase==='loading'||phase==='running')return
+    if(phase==='paused'){activate();resume();return}
+    if(pending)return
+    if(queued){await saveCoins();return}
     activate()
     root.scrollIntoView({block:'center'})
-    if(phase==='paused'){resume();return}
+
     paidMessage=''
     panel('loading','Capitol Sprint','Preparing the route…','Loading…')
     try{
@@ -329,17 +336,39 @@ function mountSprint(root, api) {
       if(!listeners.signal.aborted)panel('ready','Capitol Sprint',error.message||'Connection lost.','Retry')
     }
   }
-  async function collect(snap){
-    const proof=key+':'+snap.trace
-    key=null
+  // Checkpoints include the whole route. If a request is slow, the newest
+  // checkpoint covers all intervening suns. Replaying a checkpoint is safe.
+  let queued=null
+  async function saveCoins(){
+    if(pending||!queued)return
     pending=true
-    paidMessage='Saving your reward…'
+    paidMessage='Saving to wallet…'
+    status()
     try{
-      const note=await api.claim(proof)
-      paidMessage=note
-      tone(990,.32)
+      while(queued){
+        const proof=queued
+        let result
+        try{
+          result=await api.claim(proof)
+        }catch(error){
+          if(error.code)throw error
+          await new Promise(resolve=>setTimeout(resolve,650))
+          result=await api.claim(proof)
+        }
+        if(queued===proof)queued=null
+        paidMessage=result.note
+        if(result.me.rewarded===result.game*10+result.round){
+          key=null
+          queued=null
+          paidMessage+=' · Round limit reached'
+        }
+      }
     }catch(error){
-      paidMessage=error.message||'Could not verify the reward. Check your wallet.'
+      if(error.code==='P0001'){
+        key=null
+        queued=null
+      }
+      paidMessage=error.message||'Could not reach wallet. Retry saving.'
     }finally{
       pending=false
       if(!listeners.signal.aborted)status()
@@ -359,7 +388,10 @@ function mountSprint(root, api) {
         const snap=model.snapshot()
         tone(550+snap.coins%5*60)
         fx=1
-        if(key&&snap.coins===10)collect(snap)
+        if(key){
+          queued=key+':'+snap.trace
+          saveCoins()
+        }
       }
     }
     const snap=model.snapshot()
@@ -430,7 +462,7 @@ function mountSprint(root, api) {
   panel('ready','Capitol Sprint','Swipe to steer, jump or slide. Dodge the X.','Start run')
   return {
     active:()=>phase==='loading'||phase==='running'||phase==='paused'||pending,
-    refresh:()=>{if(!pending&&phase!=='running'&&phase!=='paused'){paidMessage='';status()}},
+    refresh:()=>{if(!pending&&phase!=='running'&&phase!=='paused'){if(!queued)paidMessage='';status()}},
     destroy:()=>{
       listeners.abort()
       cancelAnimationFrame(frame)

@@ -41,7 +41,7 @@ run(`
 function trial(course,controls){
  const runner=sprintModel(course)
  const events=[]
- for(let i=0;i<1800;i++){
+ for(let i=0;i<2400;i++){
   const s=runner.snapshot()
   if(controls)controls(runner,s)
   const event=runner.step(1/60)
@@ -62,7 +62,20 @@ const clean=trial([10,11,12,14,28,5,11,28,4,10],(r,s)=>{
 })
 assert.equal(clean.crash,'')
 assert.ok(clean.coins>10)
-assert.equal(clean.trace,'1114831831')
-assert.ok(clean.distance>300)
+assert.equal(clean.trace.slice(0,10),'1114831831')
+assert.equal(clean.multiplier,3)
+assert.ok(clean.distance>300&&clean.distance<400)
+const pace=sprintModel([10])
+let seconds=0
+for(const [metres,tier] of [[0,1],[110,2],[230,3],[700,3]]){
+ while(pace.snapshot().distance<metres){
+  const before=pace.snapshot().distance
+  pace.step(1/60)
+  assert.ok(pace.snapshot().distance-before<=10/60+1e-8)
+  seconds+=1/60
+ }
+ assert.equal(pace.snapshot().multiplier,tier)
+}
+assert.ok(seconds>70)
 `)
 console.log("Passed: betting slip, ceremony, visitor prompt, lanes, walls, jump, slide, token collection and continuous play")

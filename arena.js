@@ -58,7 +58,7 @@ function desk(){
  ${t.gear<=2?btn('Field kit +2 · 50 credits','gear',t.id,2):''}
  <h3>Alliance</h3><p>Both gain +3 survival. Each round carries a 25% chance of betrayal. All alliances break before the final duel.</p>
  ${t.ally?'Allied with '+who(t.ally).name:state.round===5?'Final duel · solo only':state.roster.filter(x=>!x.died&&!x.ally&&x.id!==t.id).map(x=>btn('Team with '+x.name,'ally',x.id)).join(' ')||'No free allies.'}`:''}
- </article><article><small>Mini game</small><h3>Capitol Sprint</h3><p>Collect 10 suns in one run to earn ${reward()} credits. Free retries and unlimited practice.</p><a class="button" href="#play">Play Capitol Sprint →</a></article></div>`
+ </article><article><small>Mini game</small><h3>Capitol Sprint</h3><p>Each sun adds 1–3 credits to your wallet, up to ${sprintLimit()} per round. Keep playing for distance after that.</p><a class="button" href="#play">Play Capitol Sprint →</a></article></div>`
 }
 const markets={win:'Winner',exit:'Exit round',kills:'Total kills'}
 const answer=(type,v)=>type==='win'?(v?'Wins':'Doesn’t win'):type==='exit'?(v?'Round '+v:'Survives'):v+' kill'+(v===1?'':'s')
@@ -113,12 +113,13 @@ $('view').onchange=e=>{
  }
 }
 let sprint=null
-const reward=()=>Math.max(5,25-2*(state.me?.wins||0))
+const sprintLimit=()=>Math.max(15,75-6*(state.me?.wins||0))
 function arcade(){
  return `<section class="sprint" id="track" aria-label="Capitol Sprint">
  <div class="scene">
  <canvas width="960" height="1440" id="sprint" aria-label="Three lanes. Jump red hurdles, slide under blue gates and dodge walls."></canvas>
  <div class="hud"><span id="metres"></span><span id="suns"></span><span id="record"></span><button type="button" id="pauseRun" aria-label="Pause">Ⅱ</button></div>
+ <div class="runBank"><strong id="boost">1×</strong><span id="nextBoost"></span><strong id="runWallet"></strong></div>
  <div id="cover"><h2 id="sprintTitle"></h2><p id="runTip"></p><button id="startRun" type="button">Start run</button></div>
  </div>
  <div class="steer">
@@ -126,10 +127,10 @@ function arcade(){
  <button data-move="down">↓ Slide</button><button data-move="right" aria-label="Move right">→</button></div>
  <div class="sprintFoot"><span id="rewardLine" role="status"></span><button id="soundRun">Sound off</button></div>
  </section>
- <p class="sprintHelp">Swipe or use arrow keys. Jump red hurdles, slide under blue gates and switch lanes at an X. Press P to pause. ${state.me?'':'<a href="index.html#play">Sign in to earn credits →</a>'}</p>`
+ <p class="sprintHelp">A sun earns 1 credit, 2 at 110 m and 3 at 230 m. ${state.me?"Round limit · "+sprintLimit()+" credits. ":""}Swipe or use arrow keys. Jump red hurdles, slide under blue gates and switch lanes at an X. Press P to pause. ${state.me?'':'<a href="index.html#play">Sign in to earn credits →</a>'}</p>`
 }
 function openTrack(){
- const info=()=>!state.me?'Visitor · Free practice':state.me.rewarded===tick()?'Reward collected · Free practice':'10 suns in one run = '+reward()+' credits · Once per round'
+ const info=()=>!state.me?'Visitor · Free practice':state.me.rewarded===tick()?'Reward collected · Free practice':'Each sun pays automatically · '+(state.me.sprint_tick===tick()?state.me.sprint_paid:0)+'/'+sprintLimit()+' this round'
  const runAction=async(op,choice='')=>{
   const {data,error}=await db.rpc('arena',{op,choice,tick:tick()})
   if(error){lastRead=0;throw error}
@@ -144,7 +145,8 @@ function openTrack(){
  return mountSprint($('track'),{
   info,
   begin:()=>state.me&&state.me.rewarded!==tick()?runAction('run'):null,
-  claim:async proof=>(await runAction('finish',proof)).note
+  wallet:()=>state.me?'Wallet '+state.balance.toLocaleString():'Practice',
+  claim:proof=>runAction('finish',proof)
  })
 }
 function schedule(){
@@ -166,7 +168,7 @@ function events(){
 }
 function stats(){
  const m=state.me
- return `<h2>Rank ${m.wins+1} · ${state.balance} credits</h2><p>Each champion win raises your rank by one. Champion rewards fall by 10 credits to a minimum of 20, Capitol Sprint by 2 to a minimum of 5, and bet returns by 1 for the first 10 ranks, with a floor of 11.</p>
+ return `<h2>Rank ${m.wins+1} · ${state.balance} credits</h2><p>Each champion win raises your rank by one. Champion rewards fall by 10 credits to a minimum of 20, the Capitol Sprint round limit by 6 to a minimum of 15, and bet returns by 1 for the first 10 ranks, with a floor of 11.</p>
  <div class="grid">${[['Championships',m.wins,'Laurel'],['Correct bets',m.good,'Oracle'],['Missed bets',m.bad,'Underdog']].map(([label,count,badge])=>`<article><small>${label}</small><h3>${count}</h3>${[1,5,10,25].map(n=>`<p class="${count>=n?'tag':'stat'}">${count>=n?'✦ Earned':'◇ Locked'} · ${badge} ${n}</p>`).join('')}</article>`).join('')}</div>`
 }
 function content(){
@@ -302,7 +304,7 @@ $('easy').onclick=()=>{
 }
 window.onhashchange=()=>{sprint?.destroy();sprint=null;stop();draw();$('tabs').scrollIntoView()}
 window.onpageshow=e=>{if(e.persisted)location.reload()}
-$('session').onclick=()=>location.assign('index.html')
+$('session').onclick=()=>location.assign(page()==='play'?'index.html#play':'index.html')
 async function init(){
  const guestMode=new URLSearchParams(location.search).get('preview')==='1'
  const config=window.CAPITOL_PULSE_SUPABASE
@@ -312,7 +314,7 @@ async function init(){
   $('registry').href=$('city').href='capitol.html?preview=1'
  }else{
   const {data}=await db.auth.getUser()
-  if(!data.user)return location.replace('index.html')
+  if(!data.user)return location.replace(page()==='play'?'index.html#play':'index.html')
   db.auth.onAuthStateChange((event,session)=>{
    if(event==='SIGNED_OUT'||session&&session.user.id!==data.user.id)location.replace('index.html')
   })
