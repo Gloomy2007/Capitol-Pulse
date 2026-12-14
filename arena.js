@@ -286,14 +286,20 @@ $('view').onsubmit=e=>{
  const form=e.target,data=new FormData(form)
  request(form.dataset.action,+data.get('target'),form.dataset.market||data.get('message'),Number(data.get('guess')))
 }
-function mode(){
- const on=localStorage.easy==='yes'
+function setEasyRead(on){
  document.documentElement.classList.toggle('easy',on)
  $('easy').setAttribute('aria-pressed',String(on))
+ $('easy-state').textContent=on?'On':'Off'
  if($('interview'))$('interview').parentNode.open=on
 }
-mode()
-$('easy').onclick=()=>{localStorage.easy=localStorage.easy==='yes'?'no':'yes';mode()}
+let savedEasyRead=false
+try { savedEasyRead=localStorage.easy==='yes' } catch { /* Storage may be disabled. */ }
+setEasyRead(savedEasyRead)
+$('easy').onclick=()=>{
+ const on=!document.documentElement.classList.contains('easy')
+ setEasyRead(on)
+ try { localStorage.easy=on?'yes':'no' } catch { /* Keep this page usable. */ }
+}
 window.onhashchange=()=>{sprint?.destroy();sprint=null;stop();draw();$('tabs').scrollIntoView()}
 window.onpageshow=e=>{if(e.persisted)location.reload()}
 $('session').onclick=()=>location.assign('index.html')

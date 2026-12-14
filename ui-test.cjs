@@ -1,9 +1,27 @@
 const vm=require('node:vm'),fs=require('fs'),assert=require('node:assert/strict')
 const els={},timers=[]
 function get(id){return els[id]??={parentNode:{},children:[{},{},{}],classList:{add(){},remove(){},contains(){return false},toggle(){}},setAttribute(){},querySelector(){}}}
+const classes=new Set()
+get('html').classList={contains:name=>classes.has(name),toggle:(name,on)=>on?classes.add(name):classes.delete(name)}
+get('easy').setAttribute=(key,value)=>{get('easy')[key]=value}
 const ctx=vm.createContext({window:{},location:{hash:'#bets'},document:{addEventListener(){},getElementById:get,documentElement:get('html')},localStorage:{},setTimeout:f=>timers.push(f),clearTimeout(){},console,assert})
 vm.runInContext(fs.readFileSync('arena.js','utf8').split('async function init()')[0],ctx)
 function run(s){return vm.runInContext(s,ctx)}
+for(const on of [false,true,false,true,false]){
+ if(on!==classes.has('easy'))get('easy').onclick()
+ assert.equal(classes.has('easy'),on)
+ assert.equal(get('easy')['aria-pressed'],String(on))
+ assert.equal(get('easy-state').textContent,on?'On':'Off')
+ assert.equal(get('interview').parentNode.open,on)
+}
+assert.equal(ctx.localStorage.easy,'no')
+ctx.localStorage={get easy(){throw Error('Storage disabled')},set easy(value){throw Error('Storage disabled')}}
+get('easy').onclick()
+assert.ok(classes.has('easy'))
+get('easy').onclick()
+assert.ok(!classes.has('easy'))
+ctx.localStorage={}
+console.log('Passed: Easy read on/off, label, transcript, saved preference and disabled storage')
 run(`state={balance:1000,game:4,round:3,me:{wins:0},server:new Date(),deadline:new Date(Date.now()+320000),roster:[1,2,3,4,5,6].map(id=>({id,name:'Player'+id,died:id<3?id:null,kills:0}))}
 lastRead=Date.now()
 draw()
