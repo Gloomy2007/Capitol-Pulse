@@ -1,6 +1,6 @@
 # Capitol Pulse: Supabase sign-in setup
 
-The responsive sign-in page and its server function are ready. The page asks for a username and password only. This copy of the site is not connected to a Supabase project yet, so sign-in will show a setup message until you add the public project settings and deploy the function.
+The responsive sign-in page and server function are ready. It asks for a username and password only. Visitors can preview the registry without creating an account using the “Continue as a visitor” link. Supabase is still needed for account sign-in.
 
 ## Connect a Supabase project
 
@@ -28,7 +28,7 @@ The responsive sign-in page and its server function are ready. The page asks for
 
    The function uses Supabase's server-side secret key to create accounts. Supabase provides its keys to Edge Functions; no secret needs to be copied into the website.
 
-4. Serve the site over `http://localhost` or deploy it to an HTTPS host, then open `index.html`. The browser module imports the pinned Supabase JavaScript client from jsDelivr, so the first sign-in also needs internet access.
+4. Open `index.html` to view the sign-in page. “Continue as a visitor” opens the read-only public registry without Supabase. For real accounts, serve the site over `http://localhost` or deploy it to HTTPS; signing in imports the pinned Supabase JavaScript client from jsDelivr, so internet access is needed.
 
 ## How username-only accounts work
 

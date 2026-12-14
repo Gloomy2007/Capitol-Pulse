@@ -87,3 +87,6 @@
       .form-wrap h2 { font-size: 38px; }
     }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+.guest-link { min-height: 46px; display: flex; align-items: center; justify-content: center; gap: 9px; margin-top: 8px; color: #80652f; font-size: 9px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+.guest-link:hover { color: #57431e; text-decoration: underline; text-underline-offset: 4px; }

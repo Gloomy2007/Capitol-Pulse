@@ -508,22 +508,31 @@
 
   <script src="supabase-config.js"></script>
   <script type="module">
-    try {
-      const config = window.CAPITOL_PULSE_SUPABASE;
-      if (!config?.url || !config?.publishableKey) throw new Error("Supabase is not configured.");
-      const sdk = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm");
-      const client = sdk.createClient(config.url, config.publishableKey, { auth: { persistSession: true, autoRefreshToken: true } });
-      const { data, error } = await client.auth.getSession();
-      if (error || !data?.session) { window.location.replace("index.html"); }
-      else {
-        document.documentElement.classList.remove("auth-pending");
-        document.getElementById("signout-button").addEventListener("click", async function () {
-          this.disabled = true;
-          await client.auth.signOut();
-          window.location.replace("index.html");
-        });
-      }
-    } catch (_) { window.location.replace("index.html"); }
+    const signInButton = document.getElementById("signout-button");
+    const guestPreview = new URLSearchParams(window.location.search).get("preview") === "1";
+    if (guestPreview) {
+      signInButton.textContent = "Sign in";
+      signInButton.setAttribute("aria-label", "Return to sign in");
+      signInButton.addEventListener("click", function () { window.location.replace("index.html"); });
+      document.documentElement.classList.remove("auth-pending");
+    } else {
+      try {
+        const config = window.CAPITOL_PULSE_SUPABASE;
+        if (!config?.url || !config?.publishableKey) throw new Error("Supabase is not configured.");
+        const sdk = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm");
+        const client = sdk.createClient(config.url, config.publishableKey, { auth: { persistSession: true, autoRefreshToken: true } });
+        const { data, error } = await client.auth.getSession();
+        if (error || !data?.session) { window.location.replace("index.html"); }
+        else {
+          document.documentElement.classList.remove("auth-pending");
+          signInButton.addEventListener("click", async function () {
+            this.disabled = true;
+            await client.auth.signOut();
+            window.location.replace("index.html");
+          });
+        }
+      } catch (_) { window.location.replace("index.html"); }
+    }
   </script>
   <script>
     (function () {
